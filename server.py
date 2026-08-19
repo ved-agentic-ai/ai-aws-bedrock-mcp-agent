@@ -1,5 +1,4 @@
-from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
-from socketserver import ThreadingMixIn
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import json
 import os
 import re
@@ -9,45 +8,63 @@ import io
 import boto3
 from botocore.exceptions import ClientError
 
-class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
-    daemon_threads = True
-    allow_reuse_address = True
-
 PORT = 3000
 STACK_NAME = "BedrockMcpAgentStack"
 
-def app(environ, start_response):
-    path = environ.get('PATH_INFO', '/')
-    method = environ.get('REQUEST_METHOD', 'GET')
+class AppRequestHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
 
-    if method == 'GET' and path in ['/', '', '/index.html']:
-        dir_path = os.path.dirname(os.path.abspath(__file__))
-        file_path = os.path.join(dir_path, 'index.html')
-        with open(file_path, 'rb') as f:
-            content = f.read()
-        start_response('200 OK', [
-            ('Content-Type', 'text/html; charset=utf-8'),
-            ('Content-Length', str(len(content))),
-            ('Cache-Control', 'no-cache, no-store, must-revalidate'),
-            ('Access-Control-Allow-Origin', '*')
-        ])
-        return [content]
+    def log_message(self, format, *args):
+        pass
 
-    if method == 'GET' and path == '/api/s3/documents':
-        res_data = handle_s3_documents_list({})
-        body_bytes = json.dumps(res_data).encode('utf-8')
-        start_response('200 OK', [
-            ('Content-Type', 'application/json; charset=utf-8'),
-            ('Content-Length', str(len(body_bytes))),
-            ('Access-Control-Allow-Origin', '*')
-        ])
-        return [body_bytes]
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
-    if method == 'POST':
+    def do_GET(self):
+        path = self.path.split('?')[0]
+        if path in ['/', '', '/index.html']:
+            dir_path = os.path.dirname(os.path.abspath(__file__))
+            file_path = os.path.join(dir_path, 'index.html')
+            with open(file_path, 'rb') as f:
+                content = f.read()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(content)))
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(content)
+        elif path == '/api/s3/documents':
+            res_data = handle_s3_documents_list({})
+            body = json.dumps(res_data).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(body)
+            self.wfile.flush()
+        else:
+            self.send_response(404)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Length', '9')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(b'Not Found')
+            self.wfile.flush()
+
+    def do_POST(self):
+        path = self.path.split('?')[0]
         try:
-            content_length = int(environ.get('CONTENT_LENGTH', 0))
-            post_data = environ['wsgi.input'].read(content_length).decode('utf-8') if content_length > 0 else "{}"
-            payload = json.loads(post_data)
+            cl = self.headers.get('Content-Length')
+            content_length = int(cl) if cl and cl.isdigit() else 0
+            body_bytes = self.rfile.read(content_length) if content_length > 0 else b'{}'
+            payload = json.loads(body_bytes.decode('utf-8')) if body_bytes else {}
         except Exception:
             payload = {}
 
@@ -80,24 +97,14 @@ def app(environ, start_response):
         else:
             res_data = {"error": "Not Found"}
 
-        body_bytes = json.dumps(res_data).encode('utf-8')
-        start_response('200 OK', [
-            ('Content-Type', 'application/json'),
-            ('Content-Length', str(len(body_bytes))),
-            ('Access-Control-Allow-Origin', '*')
-        ])
-        return [body_bytes]
-
-    if method == 'OPTIONS':
-        start_response('200 OK', [
-            ('Access-Control-Allow-Origin', '*'),
-            ('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'),
-            ('Access-Control-Allow-Headers', 'Content-Type')
-        ])
-        return [b'']
-
-    start_response('404 Not Found', [('Content-Type', 'text/plain')])
-    return [b'Not Found']
+        body = json.dumps(res_data).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(body)
+        self.wfile.flush()
 
 def dynamic_rag_answer_extractor(prompt):
     try:
@@ -1124,14 +1131,14 @@ def get_physical_s3_bucket(payload):
     secret_key = payload.get('secret_key')
     region = payload.get('region', 'us-east-1')
 
+    if not access_key or not secret_key:
+        return f"agentic-mcp-knowledge-base-{region}"
+
     # 1. Check CloudFormation Stack Outputs
     try:
-        if access_key and secret_key:
-            cfn = boto3.client('cloudformation', region_name=region,
-                               aws_access_key_id=access_key,
-                               aws_secret_access_key=secret_key)
-        else:
-            cfn = boto3.client('cloudformation', region_name=region)
+        cfn = boto3.client('cloudformation', region_name=region,
+                           aws_access_key_id=access_key,
+                           aws_secret_access_key=secret_key)
 
         res = cfn.describe_stacks(StackName=STACK_NAME)
         stacks = res.get('Stacks', [])
@@ -1149,15 +1156,13 @@ def get_physical_s3_bucket(payload):
             cfn = boto3.client('cloudformation', region_name=region,
                                aws_access_key_id=access_key,
                                aws_secret_access_key=secret_key)
-        else:
-            cfn = boto3.client('cloudformation', region_name=region)
 
-        res_list = cfn.describe_stack_resources(StackName=STACK_NAME).get('StackResources', [])
-        for r in res_list:
-            if r.get('ResourceType') == 'AWS::S3::Bucket' or r.get('LogicalResourceId') == 'AgentKnowledgeBucket':
-                phys_id = r.get('PhysicalResourceId')
-                if phys_id:
-                    return phys_id
+            res_list = cfn.describe_stack_resources(StackName=STACK_NAME).get('StackResources', [])
+            for r in res_list:
+                if r.get('ResourceType') == 'AWS::S3::Bucket' or r.get('LogicalResourceId') == 'AgentKnowledgeBucket':
+                    phys_id = r.get('PhysicalResourceId')
+                    if phys_id:
+                        return phys_id
     except Exception:
         pass
 
@@ -1525,8 +1530,7 @@ def handle_model_inference(payload):
     }
 
 if __name__ == '__main__':
-    import time
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    with make_server('0.0.0.0', PORT, app, server_class=ThreadingWSGIServer) as httpd:
-        print(f"[SERVER_SUCCESS] High-Concurrency Threaded WSGI Server running on 0.0.0.0:{PORT}", flush=True)
-        httpd.serve_forever()
+    server = ThreadingHTTPServer(('0.0.0.0', PORT), AppRequestHandler)
+    print(f"[SERVER_SUCCESS] High-Concurrency ThreadingHTTPServer running on 0.0.0.0:{PORT}", flush=True)
+    server.serve_forever()
