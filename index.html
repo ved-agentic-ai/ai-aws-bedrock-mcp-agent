@@ -614,16 +614,73 @@
       color: #fbbf24;
     }
 
-    .msg-provider-chip.chip-sagemaker {
-      background: rgba(168, 85, 247, 0.18);
-      border-color: rgba(168, 85, 247, 0.45);
-      color: #c084fc;
+    .model-item {
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
-    .msg-provider-chip.chip-ollama {
-      background: rgba(6, 182, 212, 0.15);
-      border-color: rgba(6, 182, 212, 0.4);
-      color: #22d3ee;
+    .model-item:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateX(2px);
+    }
+
+    .model-item.active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(124, 58, 237, 0.3));
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+
+    .card-accordion-header {
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 2px;
+      transition: color 0.2s ease;
+    }
+
+    .card-accordion-header:hover {
+      opacity: 0.9;
+    }
+
+    .card-accordion-arrow {
+      font-size: 10px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 4px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .card-accordion-header:hover .card-accordion-arrow {
+      background: #38bdf8;
+      color: #040711;
+    }
+
+    .sample-query-card {
+      background: #080d1a;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .sample-query-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: #0c1326;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
 
     .msg-meta {
@@ -1520,8 +1577,10 @@
         <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">▶</span>
       </div>
       <div class="col-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 6px 12px;">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;">
           <div class="col-title" style="white-space: nowrap;">💬 Chat Console</div>
+          
+          <!-- S3 RAG DROPDOWN -->
           <div class="rag-dropdown-wrapper">
             <button class="btn-action" style="padding: 2px 8px; font-size: 9px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;" onclick="fetchAndShowRagDocumentsModal()">
               📚 Active S3 RAG (<span id="rag-doc-count-badge">0</span> Docs) ▼
@@ -1534,6 +1593,125 @@
               <div id="rag-docs-pills-container" style="display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto;">
                 <span style="font-size: 9px; color: var(--text-dim); font-style: italic;">No S3 documents uploaded</span>
               </div>
+            </div>
+          </div>
+
+          <!-- MODEL SELECTOR DROPDOWN (LIKE RAG DROPDOWN) -->
+          <div class="model-dropdown-wrapper" style="position: relative;">
+            <button class="btn-action" id="btn-model-selector-top" style="padding: 2px 8px; font-size: 9px; background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;" onclick="toggleModelDropdown(event)">
+              🤖 <span id="top-active-model-name">Model: Bedrock (Nova Micro)</span> ▼
+            </button>
+            <div class="model-dropdown-menu" id="model-dropdown-menu" style="display:none; position: absolute; top: calc(100% + 6px); left: 0; background: #080d1a; border: 1px solid rgba(168, 85, 247, 0.5); border-radius: 10px; padding: 12px; width: 350px; z-index: 3000; box-shadow: 0 16px 40px rgba(0,0,0,0.9); max-height: 480px; overflow-y: auto;">
+              
+              <!-- CATEGORY 1: BEDROCK -->
+              <div style="font-size: 10px; font-weight: 800; color: #f59e0b; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                <span>⚡ AMAZON BEDROCK (MANAGED API)</span>
+                <span style="font-size: 8.5px; color: #94a3b8;">Cloud LLM</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+                <div class="model-item active" id="mitem-bedrock-nova-micro" onclick="selectModelFromDropdown('bedrock', 'us.amazon.nova-micro-v1:0', 'Bedrock (Nova Micro)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Amazon Nova Micro (Default)</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Fast reasoning • $0.000035/1k tokens • AWS Managed</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-nova-lite" onclick="selectModelFromDropdown('bedrock', 'us.amazon.nova-lite-v1:0', 'Bedrock (Nova Lite)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Amazon Nova Lite</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Multimodal fast inference • $0.00006/1k tokens</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-nova-pro" onclick="selectModelFromDropdown('bedrock', 'us.amazon.nova-pro-v1:0', 'Bedrock (Nova Pro)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Amazon Nova Pro</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Complex enterprise reasoning • $0.0008/1k tokens</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-claude-sonnet" onclick="selectModelFromDropdown('bedrock', 'us.anthropic.claude-3-5-sonnet-20241022-v2:0', 'Claude 3.5 Sonnet')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Anthropic Claude 3.5 Sonnet</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Top coding &amp; agentic reasoning engine</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-claude-haiku" onclick="selectModelFromDropdown('bedrock', 'us.anthropic.claude-3-haiku-20240307-v1:0', 'Claude 3 Haiku')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Anthropic Claude 3 Haiku</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Lightweight &amp; ultra-fast response time</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-titan" onclick="selectModelFromDropdown('bedrock', 'amazon.titan-text-premier-v1:0', 'Titan Text Premier')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Amazon Titan Text Premier</div>
+                  <div style="font-size: 9px; color: #94a3b8;">AWS native enterprise text model</div>
+                </div>
+                <div class="model-item" id="mitem-bedrock-mistral" onclick="selectModelFromDropdown('bedrock', 'mistral.mistral-large-2407-v1:0', 'Mistral Large')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">⚡ Mistral Large 2 (Bedrock)</div>
+                  <div style="font-size: 9px; color: #94a3b8;">High performance open-weights multilingual LLM</div>
+                </div>
+              </div>
+
+              <!-- CATEGORY 2: SAGEMAKER SELF-HOSTED -->
+              <div style="font-size: 10px; font-weight: 800; color: #c084fc; margin-bottom: 6px; border-top: 1px solid rgba(148, 163, 184, 0.15); padding-top: 8px; display: flex; align-items: center; justify-content: space-between;">
+                <span>🔒 SAGEMAKER SELF-HOSTED (PRIVATE VPC)</span>
+                <span style="font-size: 8.5px; color: #94a3b8;">Zero Data Leak</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+                <div class="model-item" id="mitem-sm-llama3-8b" onclick="selectModelFromDropdown('sagemaker', 'meta-llama/Meta-Llama-3-8B-Instruct', 'SageMaker (Llama 3 8B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 Meta Llama 3 8B Instruct ⭐</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Private Serverless Endpoint • Zero Egress • $0.00 Idle</div>
+                </div>
+                <div class="model-item" id="mitem-sm-llama33-70b" onclick="selectModelFromDropdown('sagemaker', 'meta-llama/Llama-3.3-70B-Instruct', 'SageMaker (Llama 3.3 70B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 Meta Llama 3.3 70B Enterprise</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Frontier self-hosted open model for private enterprise VPC</div>
+                </div>
+                <div class="model-item" id="mitem-sm-mistral-7b" onclick="selectModelFromDropdown('sagemaker', 'mistralai/Mistral-7B-Instruct-v0.3', 'SageMaker (Mistral 7B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 Mistral 7B Instruct v0.3</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Lightweight, fast reasoning &amp; JSON tool calls</div>
+                </div>
+                <div class="model-item" id="mitem-sm-qwen-7b" onclick="selectModelFromDropdown('sagemaker', 'Qwen/Qwen2.5-7B-Instruct', 'SageMaker (Qwen 2.5 7B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 Qwen 2.5 7B Instruct</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Top reasoning, coding &amp; structured JSON execution</div>
+                </div>
+                <div class="model-item" id="mitem-sm-deepseek-r1" onclick="selectModelFromDropdown('sagemaker', 'deepseek-ai/DeepSeek-R1-Distill-Llama-8B', 'SageMaker (DeepSeek-R1 8B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 DeepSeek-R1 Distill Llama 8B</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Chain-of-Thought reasoning distillation in private VPC</div>
+                </div>
+                <div class="model-item" id="mitem-sm-falcon-7b" onclick="selectModelFromDropdown('sagemaker', 'tiiuae/falcon-7b-instruct', 'SageMaker (Falcon 7B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">🔒 Falcon 7B Instruct</div>
+                  <div style="font-size: 9px; color: #94a3b8;">TII open architecture private model</div>
+                </div>
+              </div>
+
+              <!-- CATEGORY 3: LOCAL OLLAMA -->
+              <div style="font-size: 10px; font-weight: 800; color: #22d3ee; margin-bottom: 6px; border-top: 1px solid rgba(148, 163, 184, 0.15); padding-top: 8px; display: flex; align-items: center; justify-content: space-between;">
+                <span>💻 LOCAL / ON-PREMISE (OLLAMA)</span>
+                <span style="font-size: 8.5px; color: #94a3b8;">100% Free</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+                <div class="model-item" id="mitem-ol-llama-1b" onclick="selectModelFromDropdown('ollama', 'llama3.2:1b', 'Ollama (Llama 3.2 1B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">💻 Ollama Llama 3.2 1B</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Ultra-fast local CPU execution (http://localhost:11434)</div>
+                </div>
+                <div class="model-item" id="mitem-ol-llama-3b" onclick="selectModelFromDropdown('ollama', 'llama3.2:3b', 'Ollama (Llama 3.2 3B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">💻 Ollama Llama 3.2 3B</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Balanced quality &amp; speed on local machine</div>
+                </div>
+                <div class="model-item" id="mitem-ol-mistral-7b" onclick="selectModelFromDropdown('ollama', 'mistral:7b', 'Ollama (Mistral 7B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">💻 Ollama Mistral 7B</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Local quantized GGUF execution</div>
+                </div>
+                <div class="model-item" id="mitem-ol-deepseek-7b" onclick="selectModelFromDropdown('ollama', 'deepseek-r1:7b', 'Ollama (DeepSeek-R1 7B)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">💻 Ollama DeepSeek-R1 7B</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Local reasoning model</div>
+                </div>
+                <div class="model-item" id="mitem-ol-phi3-mini" onclick="selectModelFromDropdown('ollama', 'phi3:mini', 'Ollama (Phi-3 Mini)')">
+                  <div style="font-weight: 700; color: #fff; font-size: 10.5px;">💻 Microsoft Phi-3 Mini</div>
+                  <div style="font-size: 9px; color: #94a3b8;">Compact, efficient local model</div>
+                </div>
+              </div>
+
+              <!-- CATEGORY 4: CUSTOM USER-PROVIDED MODEL -->
+              <div style="font-size: 10px; font-weight: 800; color: #38bdf8; margin-bottom: 6px; border-top: 1px solid rgba(148, 163, 184, 0.15); padding-top: 8px;">
+                🎯 ENTER ANY CUSTOM MODEL ID:
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <input type="text" id="custom-model-id-input" placeholder="e.g. meta-llama/Llama-3.2-3B or deepseek-ai/DeepSeek-V3" class="form-input" style="font-size: 10px; padding: 5px 8px; width: 100%;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
+                  <button class="btn-action" style="padding: 4px 4px; font-size: 9px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: #f59e0b; font-weight: 700;" onclick="applyCustomModel('bedrock')">⚡ Bedrock</button>
+                  <button class="btn-action" style="padding: 4px 4px; font-size: 9px; background: rgba(168, 85, 247, 0.2); color: #c084fc; border-color: #a855f7; font-weight: 700;" onclick="applyCustomModel('sagemaker')">🔒 SageMaker</button>
+                  <button class="btn-action" style="padding: 4px 4px; font-size: 9px; background: rgba(6, 182, 212, 0.2); color: #22d3ee; border-color: #06b6d4; font-weight: 700;" onclick="applyCustomModel('ollama')">💻 Ollama</button>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
@@ -1631,24 +1809,6 @@
           </div>
         </div>
       </div>
-      </div>
-
-      <!-- INFERENCE MODEL SWITCHER & ACTIVE PROVIDER BAR -->
-      <div style="display: flex; gap: 6px; padding: 7px 12px; background: rgba(8, 13, 26, 0.95); border-bottom: 1px solid var(--border-color); align-items: center; justify-content: space-between; flex-wrap: wrap;">
-        <div style="font-size: 10.5px; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 6px;">
-          <span>🤖 Active Inference Engine:</span>
-        </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="model-pill-group">
-          <button type="button" class="btn-model-pill active" id="pill-model-bedrock" onclick="selectActiveModelHost('bedrock')">
-            <span style="color:#f59e0b;">⚡</span> <span>Amazon Bedrock (Nova Micro)</span>
-          </button>
-          <button type="button" class="btn-model-pill" id="pill-model-sagemaker" onclick="selectActiveModelHost('sagemaker')">
-            <span style="color:#c084fc;">🔒</span> <span>SageMaker Serverless (Llama 3)</span>
-          </button>
-          <button type="button" class="btn-model-pill" id="pill-model-ollama" onclick="selectActiveModelHost('ollama')">
-            <span style="color:#22d3ee;">💻</span> <span>Local Ollama (Free)</span>
-          </button>
-        </div>
       </div>
 
       <div class="chat-messages" id="chat-box">
@@ -2246,8 +2406,7 @@
             <text x="80" y="105" fill="#EC4899" font-size="11" font-weight="600" text-anchor="middle">Package Group Group</text>
             <text x="80" y="130" fill="#8b949e" font-size="10" text-anchor="middle">Version v1.2.0</text>
           </g>
-
-          <path d="M 790 230 L 830 230" stroke="#EC4899" stroke-width="3" marker-end="url(#arrow)"/>
+            <path d="M 790 230 L 830 230" stroke="#EC4899" stroke-width="3" marker-end="url(#arrow)"/>
 
           <g transform="translate(830, 140)">
             <rect width="140" height="180" rx="10" fill="#21262d" stroke="#06B6D4" stroke-width="2"/>
@@ -2264,500 +2423,296 @@
     <div class="tab-pane" id="pane-aiml">
         <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">🔬 AI/ML Engineering Studio &amp; Lab</h3>
         <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">
-          Interactive laboratory for RAG Vector Search, QLoRA Fine-Tuning, Custom Model Serving, and AWS Cost Optimization.
+          Interactive laboratory for RAG Vector Search, QLoRA Fine-Tuning, Custom Model Serving, and AWS Cost Optimization. Click any module below to expand its dedicated workbench!
         </p>
 
-        <!-- SECTION 1: RAG VISUALIZER -->
-        <div class="card">
-          <div class="card-title">📚 1. Retrieval-Augmented Generation (RAG) Pipeline &amp; S3 Ingestion</div>
-          <div class="card-desc" style="margin-bottom:10px;">
-            Upload PDF/TXT/JSON documents to AWS S3 bucket <code>s3://agentic-mcp-knowledge-base/documents/</code> to extract 384-dim vector embeddings for automatic RAG retrieval in Main Chat.
+        <!-- SECTION 1: RAG VISUALIZER (COLLAPSIBLE ACCORDION) -->
+        <div class="card card-accordion" style="margin-top: 10px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #10b981;">📚 1. Retrieval-Augmented Generation (RAG) Pipeline &amp; S3 Ingestion</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
           </div>
-
-          <!-- UNIVERSAL RAG DOCUMENT DROPZONE -->
-          <div class="dropzone" style="padding:14px; margin-bottom:10px;" onclick="document.getElementById('rag-file-input').click()">
-            📁 <strong>Click or Drag ANY Document (.pdf, .xlsx, .pptx, .docx, .csv, .json, .txt) here</strong>
-            <p style="font-size:10px; color:var(--text-muted); margin-top:2px;">Universal Document Ingestion: Auto-converts Excel, PowerPoint, Word, PDFs &amp; Text into 384-dim S3 Vector Embeddings</p>
-            <input type="file" id="rag-file-input" style="display:none;" accept="*" onchange="handleRagFileUpload(event)">
-          </div>
-
-          <!-- UPLOADED S3 DOCUMENTS LIST CONTAINER -->
-          <div id="s3-documents-container" style="margin-bottom: 12px; display: none; background: #080d1a; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
-            <div style="font-size: 11px; font-weight: 700; color: #10b981; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
-              <span>☁️ Active S3 Knowledge Base Documents:</span>
-              <span id="s3-doc-count" style="font-size: 10px; color: #94a3b8; font-family: var(--font-mono);">0 Files Ingested</span>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="margin-bottom:10px;">
+              Upload PDF/TXT/JSON documents to AWS S3 bucket <code>s3://agentic-mcp-knowledge-base/documents/</code> to extract 384-dim vector embeddings for automatic RAG retrieval in Main Chat.
             </div>
-            <div id="s3-documents-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
-          </div>
 
-          <!-- RAG LAB TEST TOOL & EXPLAINER TIP -->
-          <div style="background:#090d16; border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:11px;">
-            <div style="font-weight:700; color:#38bdf8; margin-bottom:4px; display: flex; justify-content: space-between; align-items: center;">
-              <span>🧪 Lab Tool: Vector Search &amp; Cosine Distance Test</span>
-              <span style="font-size: 9.5px; color: #94a3b8; font-weight: 400;">(Main Chat uses documents automatically)</span>
+            <!-- UNIVERSAL RAG DOCUMENT DROPZONE -->
+            <div class="dropzone" style="padding:14px; margin-bottom:10px;" onclick="document.getElementById('rag-file-input').click()">
+              📁 <strong>Click or Drag ANY Document (.pdf, .xlsx, .pptx, .docx, .csv, .json, .txt) here</strong>
+              <p style="font-size:10px; color:var(--text-muted); margin-top:2px;">Universal Document Ingestion: Auto-converts Excel, PowerPoint, Word, PDFs &amp; Text into 384-dim S3 Vector Embeddings</p>
+              <input type="file" id="rag-file-input" style="display:none;" accept="*" onchange="handleRagFileUpload(event)">
             </div>
-            <p style="font-size: 10px; color: #64748b; margin-bottom: 8px; line-height: 1.4;">
-              💡 <strong>How RAG Works Here:</strong> Documents uploaded above are automatically searched whenever you ask questions in the Main Chat console! Use the 'Search Vector Index' button below to test cosine similarity scores and inspect extracted vector chunks directly.
-            </p>
-            <div style="display:flex; gap:8px; margin-bottom:8px;">
-              <input type="text" id="rag-query" class="form-input" style="flex:1;" value="What is the event name?" placeholder="Enter search prompt...">
-              <button class="btn-action" style="background:#3b82f6; color:#fff;" onclick="simulateRagSearch()">🔍 Search Vector Index</button>
+
+            <!-- UPLOADED S3 DOCUMENTS LIST CONTAINER -->
+            <div id="s3-documents-container" style="margin-bottom: 12px; display: none; background: #080d1a; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px;">
+              <div style="font-size: 11px; font-weight: 700; color: #10b981; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                <span>☁️ Active S3 Knowledge Base Documents:</span>
+                <span id="s3-doc-count" style="font-size: 10px; color: #94a3b8; font-family: var(--font-mono);">0 Files Ingested</span>
+              </div>
+              <div id="s3-documents-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
             </div>
-            <div id="rag-results" style="font-family:var(--font-mono); color:#94a3b8; font-size:10px; background:#040711; padding:8px; border-radius:6px; max-height:100px; overflow-y:auto;">
-              Click 'Search Vector Index' to compute cosine similarity scores across S3 / FAISS vectors...
+
+            <!-- RAG LAB TEST TOOL & EXPLAINER TIP -->
+            <div style="background:#090d16; border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:11px;">
+              <div style="font-weight:700; color:#38bdf8; margin-bottom:4px; display: flex; justify-content: space-between; align-items: center;">
+                <span>🧪 Lab Tool: Vector Search &amp; Cosine Distance Test</span>
+                <span style="font-size: 9.5px; color: #94a3b8; font-weight: 400;">(Main Chat uses documents automatically)</span>
+              </div>
+              <p style="font-size: 10px; color: #64748b; margin-bottom: 8px; line-height: 1.4;">
+                💡 <strong>How RAG Works Here:</strong> Documents uploaded above are automatically searched whenever you ask questions in the Main Chat console! Use the 'Search Vector Index' button below to test cosine similarity scores and inspect extracted vector chunks directly.
+              </p>
+              <div style="display:flex; gap:8px; margin-bottom:8px;">
+                <input type="text" id="rag-query" class="form-input" style="flex:1;" value="What is the event name?" placeholder="Enter search prompt...">
+                <button class="btn-action" style="background:#3b82f6; color:#fff;" onclick="simulateRagSearch()">🔍 Search Vector Index</button>
+              </div>
+              <div id="rag-results" style="font-family:var(--font-mono); color:#94a3b8; font-size:10px; background:#040711; padding:8px; border-radius:6px; max-height:100px; overflow-y:auto;">
+                Click 'Search Vector Index' to compute cosine similarity scores across S3 / FAISS vectors...
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- SECTION 2: INTERACTIVE QUANTIZATION VISUALIZER & BIT-COMPRESSION ENGINE -->
-        <div class="card" style="border: 1px solid #10b981; background: #060e1a; margin-top: 14px;">
-          <div class="card-title" style="color: #10b981; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
+        <!-- SECTION 2: INTERACTIVE QUANTIZATION VISUALIZER (COLLAPSIBLE ACCORDION) -->
+        <div class="card card-accordion" style="border: 1px solid #10b981; background: #060e1a; margin-top: 14px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #10b981; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
               <span>🎬 2. Interactive Quantization Visualizer &amp; Memory-Compression Engine</span>
+              <span style="font-size: 9.5px; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3);">FP32 ➔ INT4: 75% VRAM Reduction</span>
             </div>
-            <span style="font-size: 10px; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3); font-family: var(--font-mono);">
-              FP32 ➔ INT4: 75% VRAM Reduction
-            </span>
+            <span class="card-accordion-arrow">▼ Expand</span>
           </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
-            Watch in real-time how neural weights are compressed from 32-bit floating point numbers down to 4-bit integers with zero noticeable accuracy loss, allowing 8B &amp; 70B models to run on affordable GPUs or <strong>$0.00 SageMaker Serverless</strong>!
-          </div>
-
-          <!-- PRECISION SELECTOR BUTTONS -->
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;">
-            <button class="btn-action" id="btn-quant-fp32" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('fp32')">
-              🔴 FP32 (Full 32-Bit)<br><span style="font-size: 8.5px;">4 Bytes/Param</span>
-            </button>
-            <button class="btn-action" id="btn-quant-fp16" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('fp16')">
-              🟡 FP16 (Half 16-Bit)<br><span style="font-size: 8.5px;">2 Bytes/Param</span>
-            </button>
-            <button class="btn-action" id="btn-quant-int8" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('int8')">
-              🔵 INT8 (8-Bit Integer)<br><span style="font-size: 8.5px;">1 Byte/Param</span>
-            </button>
-            <button class="btn-action" id="btn-quant-int4" style="padding: 6px 4px; font-size: 10px; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; font-weight: 700; border-radius: 4px;" onclick="selectQuantPrecision('int4')">
-              🟢 INT4 (4-Bit NF4/GGUF)<br><span style="font-size: 8.5px;">0.5 Byte/Param ⭐</span>
-            </button>
-          </div>
-
-          <!-- ANIMATED BIT BLOCK REPRESENTATION -->
-          <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 10.5px;">
-              <span id="quant-bit-title" style="font-weight: 700; color: #10b981;">INT4 Quantized Weight Representation (4 Bits):</span>
-              <span id="quant-bit-formula" style="font-family: var(--font-mono); color: #94a3b8; font-size: 9.5px;">Weight = Scale × Quant_Value + Zero_Point</span>
-            </div>
-            
-            <div id="quant-bit-display" class="quant-bit-container">
-              <!-- Dynamically populated by JS -->
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
+              Watch in real-time how neural weights are compressed from 32-bit floating point numbers down to 4-bit integers with zero noticeable accuracy loss, allowing 8B &amp; 70B models to run on affordable GPUs or <strong>$0.00 SageMaker Serverless</strong>!
             </div>
 
-            <div id="quant-legend" style="display: flex; gap: 12px; justify-content: center; margin-top: 8px; font-size: 9.5px; color: #94a3b8;">
-              <!-- Dynamically populated by JS -->
-            </div>
-          </div>
-
-          <!-- METRICS COMPARISON (VRAM, SPEED, ACCURACY, COST) -->
-          <div style="background: #091222; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px;">
-              <span style="font-weight: 700; color: #f8fafc;">💾 Llama 3 8B VRAM Memory Footprint:</span>
-              <span id="quant-vram-text" style="font-weight: 700; color: #10b981; font-family: var(--font-mono);">4.8 GB (Fits in Laptop &amp; Serverless!)</span>
-            </div>
-
-            <div class="quant-bar-bg" style="margin-bottom: 10px;">
-              <div id="quant-bar-fill" class="quant-bar-fill" style="width: 15%; background: #10b981;"></div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 10px;">
-              <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
-                <div style="color: #94a3b8;">⚡ Generation Speed</div>
-                <div id="quant-speed-text" style="font-weight: 700; color: #38bdf8; font-size: 12px; margin-top: 2px;">68 tok/s (3.8x Speedup)</div>
-              </div>
-              <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
-                <div style="color: #94a3b8;">🎯 Accuracy Retained</div>
-                <div id="quant-acc-text" style="font-weight: 700; color: #34d399; font-size: 12px; margin-top: 2px;">99.2% (Zero Loss)</div>
-              </div>
-              <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
-                <div style="color: #94a3b8;">💰 Cloud Server Cost</div>
-                <div id="quant-cost-text" style="font-weight: 700; color: #f59e0b; font-size: 12px; margin-top: 2px;">$0.00 / Idle (Serverless)</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- INTERACTIVE QUANTIZATION DEEP-DIVE Q&A ACCORDION -->
-          <div style="margin-top: 10px;">
-            <div style="font-size: 11.5px; font-weight: 700; color: #38bdf8; margin-bottom: 8px;">💡 Deep-Dive: Everything You Need to Know About Quantization:</div>
-            
-            <div class="qa-accordion-item">
-              <div class="qa-accordion-header" onclick="toggleQaAccordion(this)">
-                <span>🔍 1. What is Quantization in Plain English?</span>
-                <span style="color: #38bdf8;">▼</span>
-              </div>
-              <div class="qa-accordion-body">
-                Neural networks are naturally trained using 32-bit floating point numbers (e.g. <code>0.81729412...</code>). Each number takes 4 bytes of memory. <strong>Quantization</strong> maps these continuous float numbers to smaller discrete bins (like 4-bit integers from <code>-8 to +7</code>) multiplied by a scale factor. This shrinks the model size by <strong>75%</strong> while retaining over 99% of its intelligence!
-              </div>
+            <!-- PRECISION SELECTOR BUTTONS -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;">
+              <button class="btn-action" id="btn-quant-fp32" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('fp32')">
+                🔴 FP32 (Full 32-Bit)<br><span style="font-size: 8.5px;">4 Bytes/Param</span>
+              </button>
+              <button class="btn-action" id="btn-quant-fp16" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('fp16')">
+                🟡 FP16 (Half 16-Bit)<br><span style="font-size: 8.5px;">2 Bytes/Param</span>
+              </button>
+              <button class="btn-action" id="btn-quant-int8" style="padding: 6px 4px; font-size: 10px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectQuantPrecision('int8')">
+                🔵 INT8 (8-Bit Integer)<br><span style="font-size: 8.5px;">1 Byte/Param</span>
+              </button>
+              <button class="btn-action" id="btn-quant-int4" style="padding: 6px 4px; font-size: 10px; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; font-weight: 700; border-radius: 4px;" onclick="selectQuantPrecision('int4')">
+                🟢 INT4 (4-Bit NF4/GGUF)<br><span style="font-size: 8.5px;">0.5 Byte/Param ⭐</span>
+              </button>
             </div>
 
-            <div class="qa-accordion-item">
-              <div class="qa-accordion-header" onclick="toggleQaAccordion(this)">
-                <span>⚡ 2. Why is Quantization Used in Enterprises?</span>
-                <span style="color: #38bdf8;">▼</span>
+            <!-- ANIMATED BIT BLOCK REPRESENTATION -->
+            <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 10.5px;">
+                <span id="quant-bit-title" style="font-weight: 700; color: #10b981;">INT4 Quantized Weight Representation (4 Bits):</span>
+                <span id="quant-bit-formula" style="font-family: var(--font-mono); color: #94a3b8; font-size: 9.5px;">Weight = Scale × Quant_Value + Zero_Point</span>
               </div>
-              <div class="qa-accordion-body">
-                • <strong>Hardware Cost Reduction</strong>: An unquantized 70B model requires 160GB VRAM (requiring 8x A100 GPUs costing ~$9,000/mo). In 4-bit INT4, it fits into 40GB VRAM (1 GPU costing ~$1,100/mo)!<br>
-                • <strong>Inference Throughput</strong>: Memory bandwidth is the primary bottleneck in LLM inference. Transferring 4 bits per parameter over GPU buses is <strong>3x to 4x faster</strong> than 16/32 bits.<br>
-                • <strong>Local Deployment</strong>: Enables running enterprise LLMs directly on company laptops or CPU servers at $0.00 cost.
-              </div>
+              
+              <div id="quant-bit-display" class="quant-bit-container"></div>
+              <div id="quant-legend" style="display: flex; gap: 12px; justify-content: center; margin-top: 8px; font-size: 9.5px; color: #94a3b8;"></div>
             </div>
 
-            <div class="qa-accordion-item">
-              <div class="qa-accordion-header" onclick="toggleQaAccordion(this)">
-                <span>🛑 3. What Happens if You Do NOT Use Quantization?</span>
-                <span style="color: #ef4444;">▼</span>
+            <!-- METRICS COMPARISON (VRAM, SPEED, ACCURACY, COST) -->
+            <div style="background: #091222; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px;">
+                <span style="font-weight: 700; color: #f8fafc;">💾 Llama 3 8B VRAM Memory Footprint:</span>
+                <span id="quant-vram-text" style="font-weight: 700; color: #10b981; font-family: var(--font-mono);">4.8 GB (Fits in Laptop &amp; Serverless!)</span>
               </div>
-              <div class="qa-accordion-body">
-                • <strong>OOM (Out Of Memory) Crashes</strong>: The model immediately fails to load on standard cloud instances or edge devices.<br>
-                • <strong>Massive Cloud Overspending</strong>: You are forced to pay for dedicated 24/7 multi-GPU clusters ($12.50/hr) even when no users are chatting.<br>
-                • <strong>High Latency</strong>: Slow token generation times (10-18 tokens/sec vs 60+ tokens/sec).
-              </div>
-            </div>
 
-            <div class="qa-accordion-item">
-              <div class="qa-accordion-header" onclick="toggleQaAccordion(this)">
-                <span>🧩 4. What is the Difference Between GGUF, AWQ, GPTQ, and BitsAndBytes NF4?</span>
-                <span style="color: #38bdf8;">▼</span>
+              <div class="quant-bar-bg" style="margin-bottom: 10px;">
+                <div id="quant-bar-fill" class="quant-bar-fill" style="width: 15%; background: #10b981;"></div>
               </div>
-              <div class="qa-accordion-body">
-                • <strong>GGUF (llama.cpp / Ollama)</strong>: The universal standard for <strong>CPU &amp; Apple Silicon inference</strong>. Perfect for 100% free local execution.<br>
-                • <strong>AWQ (Activation-aware Weight Quantization)</strong>: Best for <strong>high-concurrency GPU serving (vLLM / SageMaker)</strong>. Preserves 1% of salient weights in FP16 for maximum accuracy.<br>
-                • <strong>BitsAndBytes NF4 (NormalFloat4)</strong>: The gold standard for <strong>QLoRA Fine-Tuning</strong>. Fits information-theoretically optimal quantile distributions for normal-distributed neural weights.
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- SECTION 3: QLoRA FINE-TUNING & INSTRUCTION TUNING STUDIO -->
-        <div class="card" style="margin-top: 14px;">
-          <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span>🎯 3. QLoRA Instruction Fine-Tuning Studio</span>
-            <div style="display: flex; gap: 4px;">
-              <button class="sub-tab-btn active" id="btn-ft-tab-friendly" style="padding: 3px 8px; font-size: 10px;" onclick="switchFinetuneTab('friendly')">✨ Friendly Builder</button>
-              <button class="sub-tab-btn" id="btn-ft-tab-json" style="padding: 3px 8px; font-size: 10px;" onclick="switchFinetuneTab('json')">💻 Raw JSON (Dev)</button>
-            </div>
-          </div>
-          <div class="card-desc" style="margin-bottom:10px;">
-            Teach open-weights AI models specialized company rules, internal HR policies, or domain-specific terminology using Parameter-Efficient Fine-Tuning (PEFT / QLoRA).
-          </div>
-
-          <!-- PRE-CONFIGURED COMPANY SCENARIO SHORTCUTS -->
-          <div style="display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap;">
-            <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('hr')">🏢 Preset: HR Expense Policy</button>
-            <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('refund')">💳 Preset: Customer Refund Rules</button>
-            <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('legal')">⚖️ Preset: Confidential Legal NDA</button>
-          </div>
-
-          <!-- TAB 1: FRIENDLY INSTRUCTION BUILDER -->
-          <div id="ft-pane-friendly" style="background:#090d16; border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:11px;">
-            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-              <div>
-                <label class="form-label" style="font-weight:700; color:#38bdf8;">1. AI System Persona / Behavior Prompt:</label>
-                <input type="text" id="ft-system-prompt" class="form-input" style="width:100%; font-size:11px; padding:6px;" value="You are AcctCorp's internal HR Policy &amp; Operations Expert.">
-              </div>
-              <div>
-                <label class="form-label" style="font-weight:700; color:#38bdf8;">2. User Question / Input Scenario:</label>
-                <input type="text" id="ft-user-input" class="form-input" style="width:100%; font-size:11px; padding:6px;" value="What is AcctCorp's policy on remote work expense reimbursements?">
-              </div>
-              <div>
-                <label class="form-label" style="font-weight:700; color:#38bdf8;">3. Desired Target Model Response (Output):</label>
-                <textarea id="ft-target-output" class="form-input" style="width:100%; height:45px; font-size:11px; padding:6px;">Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet and equipment reimbursement submitted via the internal ERP portal by the 25th of each month.</textarea>
-              </div>
-            </div>
-
-            <button class="btn-action" style="width:100%; background:#10b981; color:#fff; font-weight:700; padding:8px;" onclick="simulateFriendlyFineTuning()">🚀 Fine-Tune Model with Instruction (Train QLoRA Adapter)</button>
-
-            <!-- BEFORE VS AFTER MODEL OUTPUT VISUALIZER CARD -->
-            <div id="ft-comparison-card" style="margin-top:12px; display:none; background:#040711; border:1px solid var(--border-color); border-radius:8px; padding:10px;">
-              <div style="font-size:11px; font-weight:700; color:#f8fafc; margin-bottom:8px;">📊 Model Output Comparison (Before vs After Fine-Tuning):</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <div style="background:#0c111d; border:1px solid #ef4444; border-radius:6px; padding:8px;">
-                  <div style="font-size:10px; font-weight:700; color:#ef4444; margin-bottom:4px;">❌ Base Open-Source Model (Before):</div>
-                  <div style="font-size:10.5px; color:#cbd5e1; font-family:var(--font-sans);" id="ft-before-text">"I am a general AI assistant. I do not have access to specific company refund policies."</div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 10px;">
+                <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
+                  <div style="color: #94a3b8;">⚡ Generation Speed</div>
+                  <div id="quant-speed-text" style="font-weight: 700; color: #38bdf8; font-size: 12px; margin-top: 2px;">68 tok/s (3.8x Speedup)</div>
                 </div>
-                <div style="background:#0c111d; border:1px solid #10b981; border-radius:6px; padding:8px;">
-                  <div style="font-size:10px; font-weight:700; color:#10b981; margin-bottom:4px;">✅ Private Company Fine-Tuned Model (After):</div>
-                  <div style="font-size:10.5px; color:#34d399; font-family:var(--font-sans);" id="ft-after-text">"Per AcctCorp 2026 Policy Section 4.2..."</div>
+                <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
+                  <div style="color: #94a3b8;">🎯 Accuracy Retained</div>
+                  <div id="quant-acc-text" style="font-weight: 700; color: #34d399; font-size: 12px; margin-top: 2px;">99.2% (Zero Loss)</div>
+                </div>
+                <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px;">
+                  <div style="color: #94a3b8;">💰 Cloud Server Cost</div>
+                  <div id="quant-cost-text" style="font-weight: 700; color: #f59e0b; font-size: 12px; margin-top: 2px;">$0.00 / Idle (Serverless)</div>
                 </div>
               </div>
-              <div style="font-size:9.5px; color:#64748b; margin-top:6px; font-family:var(--font-mono);" id="ft-metrics-footer">Training metrics: 3 Epochs completed in 3.8s | Final Loss: 0.2814 | Adapter Size: 14.2 MB</div>
             </div>
-          </div>
-
-          <!-- TAB 2: RAW JSON DATASET (DEV MODE) -->
-          <div id="ft-pane-json" style="background:#090d16; border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:11px; display:none;">
-            <div style="margin-bottom:10px;">
-              <label class="form-label" style="font-weight:700; color:#38bdf8;">Custom Instruction Dataset (JSON / S3 Path):</label>
-              <textarea id="custom-dataset-json" class="form-input" style="width:100%; height:70px; font-family:var(--font-mono); font-size:10px; margin-top:4px;" placeholder="Type custom instruction pairs...">[
-  {
-    "instruction": "Answer internal company policy questions for AcctCorp",
-    "input": "What is AcctCorp policy on remote work expense reimbursements?",
-    "output": "Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet reimbursement."
-  }
-]</textarea>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-                <span style="font-size:10px; color:#64748b;">S3 Bucket Path: <code>s3://agentic-mcp-training-data/custom_dataset.jsonl</code></span>
-                <button class="btn-action" style="font-size:10px; padding:4px 8px; background:#21262d;" onclick="uploadDatasetToS3()">☁️ Upload Dataset to S3</button>
-              </div>
-            </div>
-            <button class="btn-action" style="width:100%; background:#10b981; color:#fff;" onclick="simulateFineTuning()">🚀 Run QLoRA Fine-Tuning Job (Train Adapter Weights)</button>
-            <div id="finetune-output" style="font-family:var(--font-mono); color:#34d399; font-size:10px; background:#040711; padding:8px; border-radius:6px; margin-top:8px; display:none;"></div>
           </div>
         </div>
 
-        <!-- SECTION 4: CUSTOM MODEL SELF-HOSTING & INFRASTRUCTURE COST ESTIMATOR -->
-        <div class="card" style="border: 1px solid #38bdf8; background: #060e1a; margin-top: 14px;">
-          <div class="card-title" style="color: #38bdf8; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-            🔒 4. Private Company Self-Hosted Model Infrastructure &amp; Cost Estimator
+        <!-- SECTION 3: QLoRA FINE-TUNING (COLLAPSIBLE ACCORDION) -->
+        <div class="card card-accordion" style="margin-top: 14px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #a855f7;">🎯 3. QLoRA Instruction Fine-Tuning Studio &amp; PEFT Builder</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
           </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
-            <strong style="color: #f8fafc;">What Self-Hosting Means for Your Company:</strong><br>
-            Deploying open-weights LLMs (Llama 3 8B, Qwen 2.5, DeepSeek R1 Distill) inside your private AWS VPC (SageMaker / EC2 / EKS). Your company data, IP, and customer prompts <strong>never leave your private network</strong> and are never exposed to public internet APIs (OpenAI / Anthropic).
-          </div>
-
-          <!-- INTERACTIVE INFRASTRUCTURE CALCULATOR -->
-          <div style="background: #091222; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-            <div style="font-size: 11.5px; font-weight: 700; color: #f8fafc; margin-bottom: 8px;">⚙️ Select Target Model Size to Calculate Infrastructure &amp; Costs:</div>
-            
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;">
-              <button class="btn-action" id="btn-calc-8b" style="padding: 6px 8px; font-size: 10.5px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; font-weight: 700; border-radius: 4px;" onclick="selectModelInfraCalc('8b')">
-                🤖 7B / 8B Model<br><span style="font-size: 8.5px; font-weight: 400;">(Llama 3 8B / Qwen 7B)</span>
-              </button>
-              <button class="btn-action" id="btn-calc-14b" style="padding: 6px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectModelInfraCalc('14b')">
-                🧠 14B / 32B Model<br><span style="font-size: 8.5px; font-weight: 400;">(DeepSeek R1 14B / Qwen 32B)</span>
-              </button>
-              <button class="btn-action" id="btn-calc-70b" style="padding: 6px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectModelInfraCalc('70b')">
-                ⚡ 70B Heavy Model<br><span style="font-size: 8.5px; font-weight: 400;">(Llama 3 70B / DeepSeek 70B)</span>
-              </button>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="margin-bottom:10px;">
+              Teach open-weights AI models specialized company rules, internal HR policies, or domain-specific terminology using Parameter-Efficient Fine-Tuning (PEFT / QLoRA).
             </div>
 
-            <!-- CALCULATOR DYNAMIC OUTPUT DISPLAY -->
-            <div id="infra-calc-output" style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-size: 10.5px; line-height: 1.5;">
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
-                <div><strong style="color:#38bdf8;">🧠 Model Target:</strong> Meta Llama 3 8B / Qwen 2.5 7B</div>
-                <div><strong style="color:#38bdf8;">💾 VRAM Required:</strong> 16 GB (FP16) or 4.8 GB (4-bit INT4)</div>
-                <div><strong style="color:#38bdf8;">☁️ AWS Instance:</strong> <code>ml.g5.xlarge</code> (1x NVIDIA A10G 24GB)</div>
-                <div><strong style="color:#34d399;">💰 Hourly Cost:</strong> ~$1.00 / hr (~$720 / mo if 24/7)</div>
+            <!-- PRE-CONFIGURED COMPANY SCENARIO SHORTCUTS -->
+            <div style="display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap;">
+              <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('hr')">🏢 Preset: HR Expense Policy</button>
+              <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('refund')">💳 Preset: Customer Refund Rules</button>
+              <button class="btn-action" style="font-size: 9.5px; padding: 3px 8px; background: #1e293b; color: #38bdf8;" onclick="loadCompanyPreset('legal')">⚖️ Preset: Confidential Legal NDA</button>
+            </div>
+
+            <!-- TAB 1: FRIENDLY INSTRUCTION BUILDER -->
+            <div id="ft-pane-friendly" style="background:#090d16; border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:11px;">
+              <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                <div>
+                  <label class="form-label" style="font-weight:700; color:#38bdf8;">1. AI System Persona / Behavior Prompt:</label>
+                  <input type="text" id="ft-system-prompt" class="form-input" style="width:100%; font-size:11px; padding:6px;" value="You are AcctCorp's internal HR Policy &amp; Operations Expert.">
+                </div>
+                <div>
+                  <label class="form-label" style="font-weight:700; color:#38bdf8;">2. User Question / Input Scenario:</label>
+                  <input type="text" id="ft-user-input" class="form-input" style="width:100%; font-size:11px; padding:6px;" value="What is AcctCorp's policy on remote work expense reimbursements?">
+                </div>
+                <div>
+                  <label class="form-label" style="font-weight:700; color:#38bdf8;">3. Desired Target Model Response (Output):</label>
+                  <textarea id="ft-target-output" class="form-input" style="width:100%; height:45px; font-size:11px; padding:6px;">Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet and equipment reimbursement submitted via the internal ERP portal by the 25th of each month.</textarea>
+                </div>
               </div>
-              <div style="background:#090d16; padding:6px 8px; border-radius:4px; font-size:9.5px; color:#94a3b8;">
-                🎯 <strong>Best for POC ($0.00 Cost):</strong> Use <strong>SageMaker Serverless Inference</strong> to pay $0 when idle, or quantized Ollama locally!
+
+              <button class="btn-action" style="width:100%; background:#10b981; color:#fff; font-weight:700; padding:8px;" onclick="simulateFriendlyFineTuning()">🚀 Fine-Tune Model with Instruction (Train QLoRA Adapter)</button>
+
+              <!-- BEFORE VS AFTER MODEL OUTPUT VISUALIZER CARD -->
+              <div id="ft-comparison-card" style="margin-top:12px; display:none; background:#040711; border:1px solid var(--border-color); border-radius:8px; padding:10px;">
+                <div style="font-size:11px; font-weight:700; color:#f8fafc; margin-bottom:8px;">📊 Model Output Comparison (Before vs After Fine-Tuning):</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div style="background:#0c111d; border:1px solid #ef4444; border-radius:6px; padding:8px;">
+                    <div style="font-size:10px; font-weight:700; color:#ef4444; margin-bottom:4px;">❌ Base Open-Source Model (Before):</div>
+                    <div style="font-size:10.5px; color:#cbd5e1; font-family:var(--font-sans);" id="ft-before-text">"I am a general AI assistant. I do not have access to specific company refund policies."</div>
+                  </div>
+                  <div style="background:#0c111d; border:1px solid #10b981; border-radius:6px; padding:8px;">
+                    <div style="font-size:10px; font-weight:700; color:#10b981; margin-bottom:4px;">✅ Private Company Fine-Tuned Model (After):</div>
+                    <div style="font-size:10.5px; color:#34d399; font-family:var(--font-sans);" id="ft-after-text">"Per AcctCorp 2026 Policy Section 4.2..."</div>
+                  </div>
+                </div>
+                <div style="font-size:9.5px; color:#64748b; margin-top:6px; font-family:var(--font-mono);" id="ft-metrics-footer">Training metrics: 3 Epochs completed in 3.8s | Final Loss: 0.2814 | Adapter Size: 14.2 MB</div>
               </div>
             </div>
-          </div>
-
-          <!-- FREE TIER / ULTRA-BUDGET POC GUIDE -->
-          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid #10b981; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
-            <div style="font-size: 11px; font-weight: 700; color: #10b981; margin-bottom: 4px;">💡 How to Run Private POC on $0.00 / Free Tier Budget:</div>
-            <div style="font-size: 10px; color: #cbd5e1; line-height: 1.5;">
-              • <strong>AWS SageMaker Serverless Inference:</strong> Pays <strong>$0 when idle</strong>! Scales to 0 instances when no queries are being made.<br>
-              • <strong>Local CPU / Quantized GGUF (Ollama / vLLM):</strong> Runs on any laptop or desktop with 8GB RAM using 4-bit quantization at $0 cost.<br>
-              • <strong>SageMaker 25-Hour Free Trial:</strong> AWS provides 25 hours/month of free ml.m5.xlarge / ml.g4dn training instances.
-            </div>
-          </div>
-
-          <!-- ENDPOINT SELECTOR -->
-          <div style="font-size: 11px; font-weight: 700; color: #f8fafc; margin-bottom: 6px;">🤖 Active Inference Endpoint Selector:</div>
-          <div style="display:flex; flex-direction:column; gap:6px; font-size:11px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="radio" name="model-host" value="bedrock" checked onclick="selectModelHost('bedrock')">
-              <span><strong>Amazon Bedrock On-Demand</strong> (Nova Micro / Claude 3.5 - Managed API)</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="radio" name="model-host" value="sagemaker" onclick="selectModelHost('sagemaker')">
-              <span><strong>AWS SageMaker Serverless Endpoint</strong> (Private Self-Hosted Llama 3 8B in Private VPC)</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="radio" name="model-host" value="ollama" onclick="selectModelHost('ollama')">
-              <span><strong>Ollama Local Host</strong> (100% FREE - <code>http://localhost:11434</code>)</span>
-            </label>
           </div>
         </div>
 
-        <!-- SECTION 5: ENTERPRISE MLOPS PIPELINE & CONTINUOUS RETRAINING -->
-        <div class="card" style="border-color: #06b6d4; margin-top: 14px;">
-          <div class="card-title" style="color: #06b6d4; font-size: 13.5px; font-weight: 700;">
-            🔄 5. Enterprise End-to-End MLOps Pipeline &amp; Automated Retraining
-          </div>
-          <div class="card-desc" style="margin-bottom: 12px;">
-            Continuous machine learning lifecycle orchestrating Data Drift Detection, Automated QLoRA Retraining, Benchmark Evaluation, and SageMaker Model Registry versioning.
-          </div>
-
-          <!-- MLOPS PIPELINE DAG VISUALIZER -->
-          <div style="background: #080d1a; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-            <div style="font-size: 11px; font-weight: 700; color: #06b6d4; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-              <span>🔁 6-Stage MLOps Pipeline Workflow (EventBridge + SageMaker Pipelines):</span>
-              <span id="mlops-status-badge" style="font-size: 9.5px; color: #10b981; font-family: var(--font-mono); font-weight: 700;">Status: Ready to Execute</span>
+        <!-- SECTION 4: CUSTOM MODEL SELF-HOSTING (COLLAPSIBLE ACCORDION) -->
+        <div class="card card-accordion" style="border: 1px solid #38bdf8; background: #060e1a; margin-top: 14px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #38bdf8; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+              <span>🔒 4. Private Company Self-Hosted Model Infrastructure &amp; Cost Estimator</span>
             </div>
-            
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
-              <div class="mlops-stage-card" id="mlops-stage-1">
-                <div style="font-weight: 700; color: #38bdf8;">1. Ingest Data</div>
-                <div style="font-size: 8.5px; color: #64748b;">S3 JSONL Prep</div>
-              </div>
-              <div class="mlops-stage-card" id="mlops-stage-2">
-                <div style="font-weight: 700; color: #f59e0b;">2. Drift Check</div>
-                <div style="font-size: 8.5px; color: #64748b;">EventBridge Cron</div>
-              </div>
-              <div class="mlops-stage-card" id="mlops-stage-3">
-                <div style="font-weight: 700; color: #a855f7;">3. QLoRA Train</div>
-                <div style="font-size: 8.5px; color: #64748b;">4-bit NF4 Spot</div>
-              </div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
+              <strong style="color: #f8fafc;">What Self-Hosting Means for Your Company:</strong><br>
+              Deploying open-weights LLMs (Llama 3 8B, Qwen 2.5, DeepSeek R1 Distill) inside your private AWS VPC (SageMaker / EC2 / EKS). Your company data, IP, and customer prompts <strong>never leave your private network</strong> and are never exposed to public internet APIs (OpenAI / Anthropic).
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-              <div class="mlops-stage-card" id="mlops-stage-4">
-                <div style="font-weight: 700; color: #34d399;">4. Benchmark Eval</div>
-                <div style="font-size: 8.5px; color: #64748b;">ROUGE-L &gt; 0.85</div>
+            <!-- INTERACTIVE INFRASTRUCTURE CALCULATOR -->
+            <div style="background: #091222; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+              <div style="font-size: 11.5px; font-weight: 700; color: #f8fafc; margin-bottom: 8px;">⚙️ Select Target Model Size to Calculate Infrastructure &amp; Costs:</div>
+              
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;">
+                <button class="btn-action" id="btn-calc-8b" style="padding: 6px 8px; font-size: 10.5px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; font-weight: 700; border-radius: 4px;" onclick="selectModelInfraCalc('8b')">
+                  🤖 7B / 8B Model<br><span style="font-size: 8.5px; font-weight: 400;">(Llama 3 8B / Qwen 7B)</span>
+                </button>
+                <button class="btn-action" id="btn-calc-14b" style="padding: 6px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectModelInfraCalc('14b')">
+                  🧠 14B / 32B Model<br><span style="font-size: 8.5px; font-weight: 400;">(DeepSeek R1 14B / Qwen 32B)</span>
+                </button>
+                <button class="btn-action" id="btn-calc-70b" style="padding: 6px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border: 1px solid var(--border-color); border-radius: 4px;" onclick="selectModelInfraCalc('70b')">
+                  ⚡ 70B Heavy Model<br><span style="font-size: 8.5px; font-weight: 400;">(Llama 3 70B / DeepSeek 70B)</span>
+                </button>
               </div>
-              <div class="mlops-stage-card" id="mlops-stage-5">
-                <div style="font-weight: 700; color: #ec4899;">5. Model Registry</div>
-                <div style="font-size: 8.5px; color: #64748b;">SageMaker Version</div>
-              </div>
-              <div class="mlops-stage-card" id="mlops-stage-6">
-                <div style="font-weight: 700; color: #10b981;">6. Serverless Deploy</div>
-                <div style="font-size: 8.5px; color: #64748b;">Private VPC Endpoint</div>
+
+              <!-- CALCULATOR DYNAMIC OUTPUT DISPLAY -->
+              <div id="infra-calc-output" style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-size: 10.5px; line-height: 1.5;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
+                  <div><strong style="color:#38bdf8;">🧠 Model Target:</strong> Meta Llama 3 8B / Qwen 2.5 7B</div>
+                  <div><strong style="color:#38bdf8;">💾 VRAM Required:</strong> 16 GB (FP16) or 4.8 GB (4-bit INT4)</div>
+                  <div><strong style="color:#38bdf8;">☁️ AWS Instance:</strong> <code>ml.g5.xlarge</code> (1x NVIDIA A10G 24GB)</div>
+                  <div><strong style="color:#34d399;">💰 Hourly Cost:</strong> ~$1.00 / hr (~$720 / mo if 24/7)</div>
+                </div>
+                <div style="background:#090d16; padding:6px 8px; border-radius:4px; font-size:9.5px; color:#94a3b8;">
+                  🎯 <strong>Best for POC ($0.00 Cost):</strong> Use <strong>SageMaker Serverless Inference</strong> to pay $0 when idle, or quantized Ollama locally!
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- MLOPS TRIGGER BUTTON & LIVE CONSOLE OUTPUT -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button class="btn-action" style="background: #0284c7; color: #fff; font-weight: 700; padding: 6px 12px; font-size: 11px;" onclick="runMlOpsPipelineFull()">
-                ⚡ Run Full End-to-End MLOps Pipeline
-              </button>
-              <span style="font-size: 10px; color: #94a3b8;">Auto-deploys when eval loss &lt; 0.35</span>
+        <!-- SECTION 5: ENTERPRISE MLOPS PIPELINE (COLLAPSIBLE ACCORDION) -->
+        <div class="card card-accordion" style="border-color: #06b6d4; margin-top: 14px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #06b6d4; font-size: 13.5px; font-weight: 700;">
+              🔄 5. Enterprise End-to-End MLOps Pipeline &amp; Automated Retraining
             </div>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn-action" id="btn-toggle-mlops-out" style="padding: 4px 8px; font-size: 10px; background: #1e293b; color: #38bdf8; font-weight: 700; border-radius: 4px;" onclick="toggleMlOpsOutput()">
-                ▼ Expand Console Logs
-              </button>
-            </div>
+            <span class="card-accordion-arrow">▼ Expand</span>
           </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="margin-bottom: 12px;">
+              Continuous machine learning lifecycle orchestrating Data Drift Detection, Automated QLoRA Retraining, Benchmark Evaluation, and SageMaker Model Registry versioning.
+            </div>
 
-          <pre id="mlops-pipeline-output" style="display: none; background: #060913; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-family: var(--font-mono); font-size: 10px; color: #38bdf8; margin: 0; white-space: pre-wrap;">[MLOps Pipeline Ready] Registered Model Group: BedrockMcpAgentStack-ModelRegistryGroup
+            <!-- MLOPS PIPELINE DAG VISUALIZER -->
+            <div style="background: #080d1a; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+              <div style="font-size: 11px; font-weight: 700; color: #06b6d4; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <span>🔁 6-Stage MLOps Pipeline Workflow (EventBridge + SageMaker Pipelines):</span>
+                <span id="mlops-status-badge" style="font-size: 9.5px; color: #10b981; font-family: var(--font-mono); font-weight: 700;">Status: Ready to Execute</span>
+              </div>
+              
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
+                <div class="mlops-stage-card" id="mlops-stage-1">
+                  <div style="font-weight: 700; color: #38bdf8;">1. Ingest Data</div>
+                  <div style="font-size: 8.5px; color: #64748b;">S3 JSONL Prep</div>
+                </div>
+                <div class="mlops-stage-card" id="mlops-stage-2">
+                  <div style="font-weight: 700; color: #f59e0b;">2. Drift Check</div>
+                  <div style="font-size: 8.5px; color: #64748b;">EventBridge Cron</div>
+                </div>
+                <div class="mlops-stage-card" id="mlops-stage-3">
+                  <div style="font-weight: 700; color: #a855f7;">3. QLoRA Train</div>
+                  <div style="font-size: 8.5px; color: #64748b;">4-bit NF4 Spot</div>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                <div class="mlops-stage-card" id="mlops-stage-4">
+                  <div style="font-weight: 700; color: #34d399;">4. Benchmark Eval</div>
+                  <div style="font-size: 8.5px; color: #64748b;">ROUGE-L &gt; 0.85</div>
+                </div>
+                <div class="mlops-stage-card" id="mlops-stage-5">
+                  <div style="font-weight: 700; color: #ec4899;">5. Model Registry</div>
+                  <div style="font-size: 8.5px; color: #64748b;">SageMaker Version</div>
+                </div>
+                <div class="mlops-stage-card" id="mlops-stage-6">
+                  <div style="font-weight: 700; color: #10b981;">6. Serverless Deploy</div>
+                  <div style="font-size: 8.5px; color: #64748b;">Private VPC Endpoint</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MLOPS TRIGGER BUTTON & LIVE CONSOLE OUTPUT -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="btn-action" style="background: #0284c7; color: #fff; font-weight: 700; padding: 6px 12px; font-size: 11px;" onclick="runMlOpsPipelineFull()">
+                  ⚡ Run Full End-to-End MLOps Pipeline
+                </button>
+                <span style="font-size: 10px; color: #94a3b8;">Auto-deploys when eval loss &lt; 0.35</span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-action" id="btn-toggle-mlops-out" style="padding: 4px 8px; font-size: 10px; background: #1e293b; color: #38bdf8; font-weight: 700; border-radius: 4px;" onclick="toggleMlOpsOutput()">
+                  ▼ Expand Console Logs
+                </button>
+              </div>
+            </div>
+
+            <pre id="mlops-pipeline-output" style="display: none; background: #060913; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-family: var(--font-mono); font-size: 10px; color: #38bdf8; margin: 0; white-space: pre-wrap;">[MLOps Pipeline Ready] Registered Model Group: BedrockMcpAgentStack-ModelRegistryGroup
 Click 'Run Full End-to-End MLOps Pipeline' to execute all 6 stages with live loss metrics!</pre>
-        </div>
-
-        <div class="card" style="border-color:#38bdf8;">
-          <div class="card-title" style="color:#38bdf8;">💰 4. AWS Cost Optimization Matrix</div>
-          <div style="overflow-x:auto; margin-top:8px;">
-            <table style="width:100%; border-collapse:collapse; font-size:10px; text-align:left; color:#94a3b8;">
-              <thead>
-                <tr style="border-bottom:1px solid #1e293b; color:#f8fafc;">
-                  <th style="padding:6px;">Stack Architecture</th>
-                  <th style="padding:6px;">RAG DB</th>
-                  <th style="padding:6px;">Fine-Tuning</th>
-                  <th style="padding:6px;">Model Hosting</th>
-                  <th style="padding:6px;">Est. Monthly Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="border-bottom:1px solid #0f172a;">
-                  <td style="padding:6px; color:#ef4444; font-weight:700;">Enterprise Dedicated</td>
-                  <td style="padding:6px;">OpenSearch Serverless</td>
-                  <td style="padding:6px;">Bedrock Fine-Tuning</td>
-                  <td style="padding:6px;">SageMaker 24/7 GPU</td>
-                  <td style="padding:6px; color:#ef4444; font-weight:700;">~$1,070 / mo</td>
-                </tr>
-                <tr style="border-bottom:1px solid #0f172a; background:rgba(16,185,129,0.08);">
-                  <td style="padding:6px; color:#10b981; font-weight:700;">AWS Serverless (Optimal)</td>
-                  <td style="padding:6px;">S3 + Lambda Vector</td>
-                  <td style="padding:6px;">SageMaker Spot Job</td>
-                  <td style="padding:6px;">SageMaker Serverless</td>
-                  <td style="padding:6px; color:#10b981; font-weight:700;">~$2.00 - $10.00 / mo 🟢</td>
-                </tr>
-                <tr>
-                  <td style="padding:6px; color:#22d3ee; font-weight:700;">Open-Source Local</td>
-                  <td style="padding:6px;">SQLite-vec / FAISS</td>
-                  <td style="padding:6px;">Google Colab Free</td>
-                  <td style="padding:6px;">Ollama Local Host</td>
-                  <td style="padding:6px; color:#22d3ee; font-weight:700;">$0.00 / FREE 🌟</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- SECTION 5: COLLAPSIBLE USER GUIDE & BEHIND-THE-SCENES EXPLAINER -->
-        <div class="card" style="border-color:#a855f7;">
-          <div class="card-title" style="color:#c084fc;">📖 5. Section-Wise User Guide &amp; Behind-the-Scenes Architecture Explainer</div>
-          <p style="font-size:10px; color:#94a3b8; margin-bottom:10px;">Click any section below to reveal deep technical breakdowns of what is happening under the hood!</p>
-
-          <!-- ACCORDION ITEM 1 -->
-          <div class="accordion-item">
-            <div class="accordion-header" onclick="toggleAccordion(this)">
-              <span>🧠 1. How Amazon Bedrock &amp; Model Context Protocol (MCP) Work Behind the Scenes</span>
-              <span>▼</span>
-            </div>
-            <div class="accordion-content">
-              <strong>Behind the Scenes:</strong><br>
-              1. When you enter a prompt, <strong>API Gateway</strong> forwards the HTTP request to the <strong>Agent Runtime Lambda</strong>.<br>
-              2. Lambda calls <code>bedrock_runtime.converse()</code> with prompt text and the <strong>MCP JSON-RPC tools list</strong>.<br>
-              3. <strong>Amazon Bedrock (Nova Micro)</strong> evaluates intent. If external data/memory is needed, it emits <code>stopReason: tool_use</code>.<br>
-              4. Lambda invokes the <strong>MCP Tool Server Lambda</strong> (<code>tools/call</code>), executes DynamoDB or RAG queries, and feeds results back to Bedrock to synthesize the final ChatGPT-like answer!
-            </div>
-          </div>
-
-          <!-- ACCORDION ITEM 2 -->
-          <div class="accordion-item">
-            <div class="accordion-header" onclick="toggleAccordion(this)">
-              <span>📚 2. How RAG Document Chunking, S3 Vector Storage &amp; Cosine Distance Work</span>
-              <span>▼</span>
-            </div>
-            <div class="accordion-content">
-              <strong>Behind the Scenes:</strong><br>
-              1. <strong>Document Ingestion</strong>: Uploaded PDF/TXT files are split into small 500-character text chunks.<br>
-              2. <strong>Vector Embedding</strong>: Sentence Transformer model (<code>all-MiniLM-L6-v2</code>) converts text chunks into <strong>384-dimensional floating-point vectors</strong>.<br>
-              3. <strong>S3 Vector Storage</strong>: Vectors are saved to <code>s3://agentic-mcp-knowledge-base/vectors/index.faiss</code>.<br>
-              4. <strong>Cosine Similarity Search</strong>: The query vector is compared against all S3 vectors using Cosine Similarity ($0.0 \to 1.0$). Chunks with score $>0.90$ are injected into the Bedrock Agent Prompt!
-            </div>
-          </div>
-
-          <!-- ACCORDION ITEM 3 -->
-          <div class="accordion-item">
-            <div class="accordion-header" onclick="toggleAccordion(this)">
-              <span>🎯 3. How QLoRA Fine-Tuning, LoRA Rank &amp; Loss Curves Work</span>
-              <span>▼</span>
-            </div>
-            <div class="accordion-content">
-              <strong>Behind the Scenes:</strong><br>
-              1. <strong>Base Weights Frozen</strong>: The 7 Billion parameters of the base model (LLaMA 3 / Mistral) are frozen to 4-bit precision.<br>
-              2. <strong>LoRA Adapters ($r=16$)</strong>: Small trainable rank matrices are attached to Attention projection layers (<code>q_proj, v_proj</code>).<br>
-              3. <strong>Supervised Fine-Tuning (SFT)</strong>: Training runs on your custom instruction dataset (S3 path: <code>s3://agentic-mcp-training-data/custom_dataset.jsonl</code>).<br>
-              4. <strong>Training Loss Drop</strong>: Loss decreases from <strong>2.14 down to 0.31</strong>, and the final adapter weights file (<code>adapter_model.bin</code> ~14MB) is exported for deployment.
-            </div>
-          </div>
-
-          <!-- ACCORDION ITEM 4 -->
-          <div class="accordion-item">
-            <div class="accordion-header" onclick="toggleAccordion(this)">
-              <span>🤖 4. Custom Model Serving: Bedrock vs SageMaker Serverless vs Ollama</span>
-              <span>▼</span>
-            </div>
-            <div class="accordion-content">
-              <strong>Behind the Scenes:</strong><br>
-              • <strong>Amazon Bedrock On-Demand</strong>: Managed API call. Pay per input/output token ($0.000035/1k tokens).<br>
-              • <strong>AWS SageMaker Serverless Inference</strong>: Deploys your custom fine-tuned LoRA model in a container. Scales to 0 when idle ($0 idle cost).<br>
-              • <strong>Ollama Local Host</strong>: Runs models locally on your PC/GPU (`http://localhost:11434`) for <strong>100% FREE execution</strong>.
-            </div>
-          </div>
-
-          <!-- ACCORDION ITEM 5 -->
-          <div class="accordion-item">
-            <div class="accordion-header" onclick="toggleAccordion(this)">
-              <span>💰 5. AWS Cost Optimization Strategy ($2/mo vs $1,070/mo)</span>
-              <span>▼</span>
-            </div>
-            <div class="accordion-content">
-              <strong>Behind the Scenes:</strong><br>
-              • <strong>Why Enterprise Dedicated Costs ~$1,070/mo</strong>: OpenSearch Serverless Vector Engine ($350/mo) + SageMaker 24/7 Dedicated GPU Endpoint ($720/mo).<br>
               • <strong>How AWS Serverless Cuts Cost to ~$2.00/mo</strong>: S3 Vector Storage ($0.20/mo) + SageMaker Spot Training ($0.70/job) + SageMaker Serverless Inference ($1.00/mo) + DynamoDB On-Demand TTL ($0.00/mo).
             </div>
           </div>
@@ -2803,178 +2758,182 @@ Click 'Run Full End-to-End MLOps Pipeline' to execute all 6 stages with live los
         </div>
       </div>
 
-      <!-- TAB 2: DETAILED CONCEPTS & SERVICES -->
+      <!-- TAB 2: DETAILED CONCEPTS & SERVICES (ALL COLLAPSIBLE ACCORDIONS) -->
       <div class="tab-pane" id="pane-concepts">
-        <div class="card">
-          <div class="card-title">🧠 1. Amazon Bedrock (Nova Micro / Claude)</div>
-          <div class="card-desc">
-            High-speed Foundation Model reasoning engine. Bedrock evaluates incoming user prompts, determines intent, and generates a structured <code>toolUse</code> stop-reason payload whenever external actions are required.
-          </div>
-        </div>
+        <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">🧠 Deep Technical Concepts &amp; Architecture Guides</h3>
+        <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">
+          Comprehensive engineering breakdowns of MCP protocol, Serverless Vector RAG, QLoRA Fine-Tuning, Private VPC Model Isolation, and Enterprise Governance. Click any card below to expand!
+        </p>
 
-        <div class="card">
-          <div class="card-title">🔌 2. Model Context Protocol (MCP) Standard</div>
-          <div class="card-desc">
-            Open JSON-RPC specification (<code>tools/list</code> & <code>tools/call</code>) decoupling intelligence from tool execution. Enables swapping underlying AI models without altering backend business logic.
+        <!-- CONCEPT 1: BEDROCK REASONING -->
+        <div class="card card-accordion" style="margin-top: 10px;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #f59e0b;">🧠 1. Amazon Bedrock (Nova Micro / Claude 3.5 Sonnet)</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">⚡ 3. AWS Lambda Serverless Functions</div>
-          <div class="card-desc">
-            Dual Lambda architecture:
-            <br>• <strong>Agent Runtime Lambda</strong>: Manages prompt processing, Bedrock API communication, and agent loop execution.
-            <br>• <strong>MCP Tool Server Lambda</strong>: Executes database queries and tool invocations safely in an isolated sandbox.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">💾 4. Amazon DynamoDB On-Demand</div>
-          <div class="card-desc">
-            Pay-per-request session memory database storing short-term and long-term conversation history. Configured with automatic 24-hour TTL expiration for zero idle cost.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">🚀 5. AWS CloudFormation (IaC)</div>
-          <div class="card-desc">
-            100% Infrastructure-as-Code automation template provisioning IAM roles, Lambda functions, DynamoDB tables, and API Gateway endpoints with 1-click deploy and clean teardown.
-          </div>
-        </div>
-
-        <div class="card" style="border: 1px solid #38bdf8; background: rgba(56, 189, 248, 0.06); margin-top: 14px;">
-          <div class="card-title" style="color: #38bdf8; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-            💡 Why Use Model Context Protocol (MCP) vs. Normal DB Queries?
-          </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
-            <strong style="color: #f8fafc;">Normal DB Query Way (Hardcoded):</strong><br>
-            Requires writing custom <code>if/else</code> statements and <code>boto3</code> queries manually for specific hardcoded strings. If the user says <em>"Record my purchase history"</em> instead of <em>"Save session"</em>, traditional code breaks unless explicitly programmed.<br><br>
-            
-            <strong style="color: #38bdf8;">The MCP (Model Context Protocol) Way (Autonomous AI Agent):</strong><br>
-            • <strong>Autonomous AI Tool Selection:</strong> Bedrock Nova reads natural language intent, inspects the <code>tools/list</code> schema, and decides <em>when, why, and how</em> to invoke DynamoDB or S3 RAG.<br>
-            • <strong>Universal Portability:</strong> Decouples AI intelligence from tool execution. Any MCP-compliant client (Bedrock, Claude, ChatGPT, Cursor, VS Code) connects to the same Lambda Tool Server without modifying database code.<br>
-            • <strong>Decoupled Security:</strong> The LLM never sees raw AWS credentials, IAM keys, or table names. It passes standardized JSON-RPC payloads through isolated Lambda sandboxes.
-          </div>
-        </div>
-
-        <!-- INTERACTIVE LIVE ANIMATION SIMULATOR CARD -->
-        <div class="card" style="border: 1px solid #10b981; background: #060e1a; margin-top: 14px; padding: 16px; border-radius: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <div style="font-size: 13px; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 6px; font-family: var(--font-heading);">
-              ⚡ Interactive Live Simulation: Normal DB Query vs. MCP Tool Agent Flow
-            </div>
-            <div style="display: flex; gap: 6px;">
-              <button class="btn-action" style="padding: 4px 10px; font-size: 10.5px; background: #10b981; color: #fff; font-weight: 700; border-radius: 4px;" onclick="runMcpAnimationSimulation()">
-                ▶ Run Live Animation
-              </button>
-              <button class="btn-action" style="padding: 4px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border-radius: 4px;" onclick="resetMcpAnimationSimulation()">
-                ⟳ Reset
-              </button>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              <strong>High-Speed Foundation Model Reasoning Engine:</strong><br>
+              Bedrock is a fully managed AWS service providing unified API access to leading foundation models (Amazon Nova Micro, Anthropic Claude 3.5, Amazon Titan).<br><br>
+              • <strong>Converse API Loop:</strong> Evaluates natural language user prompts and returns either text answers or structured <code>toolUse</code> payloads when external actions (DB, RAG, API) are needed.<br>
+              • <strong>Zero Infrastructure Overhead:</strong> Managed serverless API billed strictly per input/output token ($0.000035 / 1k tokens for Nova Micro).
             </div>
           </div>
+        </div>
 
-          <p style="font-size: 10.5px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4;">
-            Watch how the prompt <em>"I bought Prime for session_101"</em> is processed differently in real-time between a static hardcoded app vs. an autonomous MCP AI Agent!
-          </p>
+        <!-- CONCEPT 2: MCP PROTOCOL -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #22d3ee;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #22d3ee;">🔌 2. Model Context Protocol (MCP) Architecture Standard</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              <strong>Universal Open Standard for Agentic Tool Invocation:</strong><br>
+              Model Context Protocol (MCP) is an open JSON-RPC specification (<code>tools/list</code> &amp; <code>tools/call</code>) that completely decouples AI reasoning from backend database and API execution.<br><br>
+              • <strong>Universal Portability:</strong> Any MCP-compliant client (Bedrock, Claude, ChatGPT, Cursor, VS Code) connects to the same Lambda Tool Server without modifying database code.<br>
+              • <strong>Decoupled Security:</strong> The LLM never receives AWS credentials, IAM secret keys, or DynamoDB table names. It passes standardized JSON-RPC parameters through an isolated Lambda execution sandbox.
+            </div>
+          </div>
+        </div>
 
-          <!-- DUAL FLOW COMPARISON CONTAINER -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <!-- CONCEPT 3: DUAL LAMBDA -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #ff9900;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #ff9900;">⚡ 3. Dual Lambda Serverless Architecture</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              <strong>Two Isolated Serverless Microservices:</strong><br>
+              • <strong>Agent Runtime Lambda (<code>AgentRuntimeFunction</code>):</strong> Manages incoming user prompts, session state, Bedrock API communication, and reasoning loops.<br>
+              • <strong>MCP Tool Server Lambda (<code>McpToolServerFunction</code>):</strong> Hosts backend tool definitions, executes DynamoDB queries, reads S3 documents, and returns clean structured JSON-RPC responses.
+            </div>
+          </div>
+        </div>
 
-            <!-- LEFT FLOW: NORMAL HARDCODED DB QUERY -->
-            <div style="background: #080b14; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-              <div style="font-size: 11px; font-weight: 700; color: #ef4444; text-align: center; border-bottom: 1px solid rgba(239, 68, 68, 0.2); padding-bottom: 4px;">
-                🔴 Normal DB Query Way (Hardcoded if/else)
-              </div>
+        <!-- CONCEPT 4: DYNAMODB SESSION MEMORY -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #38bdf8;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #38bdf8;">💾 4. Amazon DynamoDB On-Demand &amp; 24-Hour TTL Session Memory</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              <strong>Pay-Per-Request Conversation Memory:</strong><br>
+              • <strong>Partition Key:</strong> <code>SessionId</code> (String) enables instant sub-millisecond retrieval of user conversation threads.<br>
+              • <strong>Sort Key:</strong> <code>Timestamp</code> (Number) chronologically orders conversation turns.<br>
+              • <strong>Automatic 24-Hour TTL:</strong> Outdated session records automatically expire after 24 hours to ensure <strong>Zero Idle Cost ($0.00)</strong> and GDPR compliance.
+            </div>
+          </div>
+        </div>
 
-              <div class="sim-step" id="sim-normal-1" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #cbd5e1;">Step 1: Input Received</strong><br>
-                Prompt: <em>"I bought Prime for session_101"</em>
-              </div>
+        <!-- CONCEPT 5: PRIVATE SELF-HOSTED MODEL (SAGEMAKER / VPC) -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #a855f7; background: rgba(168, 85, 247, 0.04);">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #c084fc;">🔒 5. Enterprise Private Self-Hosted Models vs. Public APIs</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              <strong>Complete Intellectual Property &amp; Data Sovereignty:</strong><br>
+              • <strong>Public APIs (ChatGPT/OpenAI):</strong> Transmits proprietary source code, internal spreadsheets, and customer PII across the public internet to third-party data centers.<br>
+              • <strong>Private Self-Hosted Model (SageMaker / Private VPC):</strong> Open-weights models (Meta Llama 3 8B, Qwen 2.5, DeepSeek-R1) run inside your private AWS VPC. <strong>Zero external data egress</strong>, complete regulatory compliance (ISO 27001, HIPAA, SOC2), and total control over weights and adapters!
+            </div>
+          </div>
+        </div>
 
-              <div class="sim-step" id="sim-normal-2" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #cbd5e1;">Step 2: Hardcoded String Matching</strong><br>
-                <code>if "save" in prompt: boto3.put_item()</code>
-              </div>
+        <!-- CONCEPT 6: THE ENTERPRISE AI TRIAD -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #10b981; background: rgba(16, 185, 129, 0.04);">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #10b981;">🎯 6. The Enterprise AI Triad: Fine-Tuning vs. RAG vs. Prompting</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              • <strong>Prompt Engineering (Context):</strong> Best for general instructions, tone setting, and ad-hoc queries. Zero training required ($0 cost).<br>
+              • <strong>RAG - Retrieval-Augmented Generation (Knowledge):</strong> Best for dynamic, frequently updated documents (HR manuals, refund rules, quarterly reports). Ingests text into S3/Vector DB with no model retraining.<br>
+              • <strong>QLoRA Fine-Tuning (Behavior &amp; Domain Expertise):</strong> Best for teaching new syntax, strict brand voice, domain-specific terminology, and strict JSON output formats.
+            </div>
+          </div>
+        </div>
 
-              <div class="sim-step" id="sim-normal-3" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #ef4444;">Step 3: Condition Evaluation</strong><br>
-                ❌ <strong>FALSE</strong> (User said "bought", not "save"!)
-              </div>
+        <!-- CONCEPT 7: QUANTIZATION & INSTRUCTION TUNING -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #38bdf8;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #38bdf8;">⚡ 7. Quantization (FP32 ➔ INT4) &amp; Instruction Tuning (SFT)</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
+              • <strong>Quantization:</strong> Compresses 32-bit floating point weights into 4-bit NormalFloat integers. Drops memory requirements by <strong>75%</strong> (32GB ➔ 4.8GB), allowing 8B models to run on $0.00 Serverless or local machines with 99%+ accuracy retention!<br>
+              • <strong>Supervised Fine-Tuning (SFT):</strong> Uses curated <code>{instruction, input, output}</code> pairs to teach base open models company rules and specialized tasks.
+            </div>
+          </div>
+        </div>
 
-              <div class="sim-step" id="sim-normal-4" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #ef4444;">Step 4: Output Status</strong><br>
-                🛑 <strong>FAILED</strong> — Nothing written to DynamoDB!
+        <!-- CONCEPT 8: INTERACTIVE SIMULATION -->
+        <div class="card card-accordion" style="margin-top: 14px; border-color: #10b981; background: #060e1a;">
+          <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
+            <div class="card-title" style="margin: 0; color: #10b981;">⚡ 8. Interactive Live Simulation: Normal DB Query vs. MCP Tool Agent Flow</div>
+            <span class="card-accordion-arrow">▼ Expand</span>
+          </div>
+          <div class="card-body-accordion" style="display: none; margin-top: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <p style="font-size: 10.5px; color: #94a3b8; margin: 0;">
+                Watch how the prompt <em>"I bought Prime for session_101"</em> is processed differently in real-time between a static hardcoded app vs. an autonomous MCP AI Agent!
+              </p>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-action" style="padding: 4px 10px; font-size: 10.5px; background: #10b981; color: #fff; font-weight: 700; border-radius: 4px;" onclick="runMcpAnimationSimulation()">
+                  ▶ Run Live Animation
+                </button>
+                <button class="btn-action" style="padding: 4px 8px; font-size: 10.5px; background: #1e293b; color: #94a3b8; border-radius: 4px;" onclick="resetMcpAnimationSimulation()">
+                  ⟳ Reset
+                </button>
               </div>
             </div>
 
-            <!-- RIGHT FLOW: MCP AUTONOMOUS AGENT FLOW -->
-            <div style="background: #080b14; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-              <div style="font-size: 11px; font-weight: 700; color: #10b981; text-align: center; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 4px;">
-                🟢 MCP Tool Agent Way (Autonomous Bedrock)
+            <!-- DUAL FLOW COMPARISON CONTAINER -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="background: #080b14; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="font-size: 11px; font-weight: 700; color: #ef4444; text-align: center; border-bottom: 1px solid rgba(239, 68, 68, 0.2); padding-bottom: 4px;">
+                  🔴 Normal DB Query Way (Hardcoded if/else)
+                </div>
+                <div class="sim-step" id="sim-normal-1" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #cbd5e1;">Step 1: Input Received</strong><br>Prompt: <em>"I bought Prime for session_101"</em>
+                </div>
+                <div class="sim-step" id="sim-normal-2" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #cbd5e1;">Step 2: Hardcoded String Matching</strong><br><code>if "save" in prompt: boto3.put_item()</code>
+                </div>
+                <div class="sim-step" id="sim-normal-3" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #ef4444;">Step 3: Condition Evaluation</strong><br>❌ <strong>FALSE</strong> (User said "bought", not "save"!)
+                </div>
+                <div class="sim-step" id="sim-normal-4" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #ef4444;">Step 4: Output Status</strong><br>🛑 <strong>FAILED</strong> — Nothing written to DynamoDB!
+                </div>
               </div>
 
-              <div class="sim-step" id="sim-mcp-1" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #38bdf8;">Step 1: Natural Language Understanding</strong><br>
-                Bedrock reads intent: <em>Purchase transaction to store</em>
-              </div>
-
-              <div class="sim-step" id="sim-mcp-2" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #38bdf8;">Step 2: MCP Tool Lookup (tools/list)</strong><br>
-                Matches schema: <code>save_session_data</code>
-              </div>
-
-              <div class="sim-step" id="sim-mcp-3" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #a855f7;">Step 3: Construct JSON-RPC Payload</strong><br>
-                <code>{"session_id":"session_101","summary":"Bought Prime"}</code>
-              </div>
-
-              <div class="sim-step" id="sim-mcp-4" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8; transition: all 0.3s ease;">
-                <strong style="color: #34d399;">Step 4: Execute &amp; Persist</strong><br>
-                ⚡ <strong>SUCCESS</strong> — Dynamically saved to DynamoDB!
+              <div style="background: #080b14; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="font-size: 11px; font-weight: 700; color: #10b981; text-align: center; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 4px;">
+                  🟢 MCP Tool Agent Way (Autonomous Bedrock)
+                </div>
+                <div class="sim-step" id="sim-mcp-1" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #38bdf8;">Step 1: Natural Language Understanding</strong><br>Bedrock reads intent: <em>Purchase transaction to store</em>
+                </div>
+                <div class="sim-step" id="sim-mcp-2" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #38bdf8;">Step 2: MCP Tool Lookup (tools/list)</strong><br>Matches schema: <code>save_session_data</code>
+                </div>
+                <div class="sim-step" id="sim-mcp-3" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #a855f7;">Step 3: Construct JSON-RPC Payload</strong><br><code>{"session_id":"session_101","summary":"Bought Prime"}</code>
+                </div>
+                <div class="sim-step" id="sim-mcp-4" style="background: #0d1322; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; color: #94a3b8;">
+                  <strong style="color: #34d399;">Step 4: Execute &amp; Persist</strong><br>⚡ <strong>SUCCESS</strong> — Dynamically saved to DynamoDB!
+                </div>
               </div>
             </div>
-
-          </div>
-
-          <div id="sim-status-banner" style="margin-top: 12px; padding: 8px 12px; border-radius: 6px; background: #0b1120; border: 1px solid var(--border-color); font-size: 10.5px; font-family: var(--font-mono); color: #38bdf8; text-align: center;">
-            💡 Click "▶ Run Live Animation" to watch the interactive flow step-by-step!
           </div>
         </div>
 
-        <!-- CONCEPT 6: PRIVATE SELF-HOSTED MODEL VS PUBLIC API -->
-        <div class="card" style="border: 1px solid #38bdf8; background: rgba(56, 189, 248, 0.05); margin-top: 14px;">
-          <div class="card-title" style="color: #38bdf8; font-size: 13px; font-weight: 700;">
-            🔒 6. Enterprise Private Self-Hosted Models vs. Public APIs
-          </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
-            • <strong>Public APIs (OpenAI/ChatGPT)</strong>: Transmits confidential enterprise data, financial spreadsheets, and employee PII over the public internet to 3rd-party servers.<br>
-            • <strong>Private Self-Hosted Model (SageMaker / Private VPC)</strong>: Open-weights models (Llama 3 8B, Qwen 2.5, DeepSeek R1) execute strictly inside your company's AWS VPC. <strong>Zero external data egress</strong>, complete regulatory compliance (HIPAA, GDPR, SOC2), and full IP ownership!
-          </div>
-        </div>
-
-        <!-- CONCEPT 7: THE ENTERPRISE AI TRIAD -->
-        <div class="card" style="border: 1px solid #10b981; background: rgba(16, 185, 129, 0.05); margin-top: 14px;">
-          <div class="card-title" style="color: #10b981; font-size: 13px; font-weight: 700;">
-            🎯 7. The Enterprise AI Triad: Fine-Tuning vs. RAG vs. Prompt Engineering
-          </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
-            • <strong>Prompt Engineering (Context)</strong>: Best for general tasks and simple instructions. Zero training required ($0 cost).<br>
-            • <strong>RAG - Retrieval-Augmented Generation (Knowledge)</strong>: Best for dynamic, rapidly changing company documents (PDFs, spreadsheets, knowledge bases). Ingests data into S3/Vector DB with no model weights modification.<br>
-            • <strong>QLoRA Fine-Tuning (Behavior &amp; Domain Expertise)</strong>: Best for teaching new syntax, strict brand tone, specialized acronyms, and formatting outputs (JSON/SQL). Trains small adapter weights (~14MB).
-          </div>
-        </div>
-
-        <!-- CONCEPT 8: QUANTIZATION & INSTRUCTION TUNING -->
-        <div class="card" style="border: 1px solid #a855f7; background: rgba(168, 85, 247, 0.05); margin-top: 14px;">
-          <div class="card-title" style="color: #c084fc; font-size: 13px; font-weight: 700;">
-            ⚡ 8. Quantization (FP32 ➔ INT4) &amp; Instruction Tuning (SFT vs. DPO)
-          </div>
-          <div class="card-desc" style="font-size: 11px; color: #cbd5e1; line-height: 1.6;">
-            • <strong>Quantization</strong>: Compresses 32-bit floating point parameters to 4-bit NormalFloat integers. Drops memory requirements by <strong>75%</strong> (32GB ➔ 4.8GB), allowing 8B models to run on $0.00 Serverless or local laptops with 99%+ accuracy retention!<br>
-            • <strong>Supervised Fine-Tuning (SFT)</strong>: Uses prompt-response pairs to teach the model company policies.<br>
-            • <strong>Direct Preference Optimization (DPO)</strong>: Aligns model outputs based on positive vs. negative company rating preferences.
-          </div>
-        </div>
       </div>
 
       <!-- TAB 5: COMPLETE FULL CODE INSPECTOR -->
@@ -3588,34 +3547,85 @@ def handler(event, context):
 
     window.CURRENT_MODEL_HOST = 'bedrock';
 
-    function selectActiveModelHost(host) {
-      window.CURRENT_MODEL_HOST = host;
-      ['bedrock', 'sagemaker', 'ollama'].forEach(h => {
-        const pill = document.getElementById(`pill-model-${h}`);
-        if (pill) {
-          if (h === host) {
-            pill.classList.add('active');
-          } else {
-            pill.classList.remove('active');
-          }
-        }
-        const radio = document.querySelector(`input[name="model-host"][value="${h}"]`);
-        if (radio) radio.checked = (h === host);
-      });
+    window.CURRENT_MODEL_HOST = localStorage.getItem('SAVED_MODEL_HOST') || 'bedrock';
+    window.CURRENT_MODEL_ID = localStorage.getItem('SAVED_MODEL_ID') || 'us.amazon.nova-micro-v1:0';
+    window.CURRENT_MODEL_LABEL = localStorage.getItem('SAVED_MODEL_LABEL') || 'Bedrock (Nova Micro)';
 
-      const labels = {
-        'bedrock': 'Amazon Bedrock On-Demand (Nova Micro)',
-        'sagemaker': 'AWS SageMaker Serverless Endpoint (Private Llama 3 in VPC)',
-        'ollama': 'Ollama Local Host (llama3.2:1b)'
-      };
-      const label = labels[host] || host;
-      addLog('MODEL ROUTE', 'tag-bedrock', `Switched active inference engine to: ${label}`);
-      addCloudWatchLog('MODEL ROUTE', 'tag-bedrock', `Active Inference Engine switched to [${label}]. Future prompts routed to this provider.`);
-      showToast('Inference Engine Changed', `Now routing queries to: ${label}`, 'info');
+    function toggleCardAccordion(header) {
+      const body = header.nextElementSibling;
+      const arrow = header.querySelector('.card-accordion-arrow');
+      if (!body) return;
+      if (body.style.display === 'none' || !body.style.display) {
+        body.style.display = 'block';
+        if (arrow) arrow.innerHTML = '▲ Collapse';
+      } else {
+        body.style.display = 'none';
+        if (arrow) arrow.innerHTML = '▼ Expand';
+      }
+    }
+
+    function toggleModelDropdown(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('model-dropdown-menu');
+      if (!menu) return;
+      menu.style.display = (menu.style.display === 'none' || !menu.style.display) ? 'block' : 'none';
+    }
+
+    document.addEventListener('click', function(e) {
+      const menu = document.getElementById('model-dropdown-menu');
+      const btn = document.getElementById('btn-model-selector-top');
+      if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.style.display = 'none';
+      }
+    });
+
+    function selectModelFromDropdown(host, modelId, label) {
+      window.CURRENT_MODEL_HOST = host;
+      window.CURRENT_MODEL_ID = modelId;
+      window.CURRENT_MODEL_LABEL = label;
+
+      const topLabel = document.getElementById('top-active-model-name');
+      if (topLabel) topLabel.innerText = `Model: ${label}`;
+
+      document.querySelectorAll('.model-item').forEach(el => el.classList.remove('active'));
+      const activeEl = document.querySelector(`.model-item[onclick*="${modelId}"]`);
+      if (activeEl) activeEl.classList.add('active');
+
+      const menu = document.getElementById('model-dropdown-menu');
+      if (menu) menu.style.display = 'none';
+
+      localStorage.setItem('SAVED_MODEL_HOST', host);
+      localStorage.setItem('SAVED_MODEL_ID', modelId);
+      localStorage.setItem('SAVED_MODEL_LABEL', label);
+
+      addLog('MODEL ROUTE', 'tag-bedrock', `Active inference model: ${label} [${modelId}]`);
+      addCloudWatchLog('MODEL ROUTE', 'tag-bedrock', `[MODEL_CONFIG] Provider=${host.toUpperCase()} | ModelId=${modelId} | Display=${label}`);
+      showToast('Model Activated', `Switched active model to: ${label}`, 'success');
+    }
+
+    function applyCustomModel(host) {
+      const inp = document.getElementById('custom-model-id-input');
+      const customId = inp ? inp.value.trim() : '';
+      if (!customId) {
+        showToast('Input Required', 'Please enter a valid Model ID (e.g. meta-llama/Llama-3.2-3B or deepseek-ai/DeepSeek-V3)', 'warning');
+        return;
+      }
+      const label = `Custom (${customId.split('/').pop()})`;
+      selectModelFromDropdown(host, customId, label);
+    }
+
+    function injectAndRunSamplePrompt(promptText) {
+      const input = document.getElementById('user-input');
+      if (input) {
+        input.value = promptText;
+        input.focus();
+        showToast('Running Query', `Executing: "${promptText.substring(0, 45)}..."`, 'info');
+        sendMessage();
+      }
     }
 
     function selectModelHost(host) {
-      selectActiveModelHost(host);
+      selectModelFromDropdown(host, host === 'sagemaker' ? 'meta-llama/Meta-Llama-3-8B-Instruct' : (host === 'ollama' ? 'llama3.2:1b' : 'us.amazon.nova-micro-v1:0'), host === 'sagemaker' ? 'SageMaker (Llama 3 8B)' : (host === 'ollama' ? 'Ollama (Llama 3.2 1B)' : 'Bedrock (Nova Micro)'));
     }
 
     async function sendMessage() {
@@ -3664,7 +3674,9 @@ def handler(event, context):
       const savedConfig = localStorage.getItem(STORAGE_KEY);
       const creds = savedConfig ? JSON.parse(savedConfig) : {};
       const startTime = Date.now();
-      const selectedHost = window.CURRENT_MODEL_HOST || document.querySelector('input[name="model-host"]:checked')?.value || 'bedrock';
+      const selectedHost = window.CURRENT_MODEL_HOST || 'bedrock';
+      const selectedModelId = window.CURRENT_MODEL_ID || 'us.amazon.nova-micro-v1:0';
+      const selectedModelLabel = window.CURRENT_MODEL_LABEL || 'Bedrock (Nova Micro)';
 
       try {
         setNodeState('agent', 'active', 'REASONING');
@@ -3677,7 +3689,8 @@ def handler(event, context):
             access_key: creds.accessKey,
             secret_key: creds.secretKey,
             region: creds.region || 'us-east-1',
-            model_host: selectedHost
+            model_host: selectedHost,
+            model_id: selectedModelId
           })
         });
 
@@ -3693,16 +3706,16 @@ def handler(event, context):
 
         // Determine Provider Badge
         let providerChip = '';
-        let providerMeta = 'Live AWS Bedrock Agent (Nova Micro)';
+        let providerMeta = selectedModelLabel;
         if (selectedHost === 'sagemaker' || data.model_provider?.includes('SageMaker')) {
-          providerChip = `<div class="msg-provider-chip chip-sagemaker">🔒 AWS SageMaker Serverless • BedrockMcpAgentStack-PrivateLlama3Model • Private VPC • ${elapsed}ms</div>`;
-          providerMeta = 'AWS SageMaker Serverless (Private Llama 3 8B)';
+          providerChip = `<div class="msg-provider-chip chip-sagemaker">🔒 AWS SageMaker Serverless • ${selectedModelLabel} • Private VPC • ${elapsed}ms</div>`;
+          providerMeta = `AWS SageMaker (${selectedModelLabel})`;
         } else if (selectedHost === 'ollama' || data.model_provider?.includes('Ollama')) {
-          providerChip = `<div class="msg-provider-chip chip-ollama">💻 Ollama Local Host • llama3.2:1b (100% Free) • ${elapsed}ms</div>`;
-          providerMeta = 'Local Ollama Host (100% Free On-Premise)';
+          providerChip = `<div class="msg-provider-chip chip-ollama">💻 Ollama Local Host • ${selectedModelLabel} (100% Free) • ${elapsed}ms</div>`;
+          providerMeta = `Local Ollama Host (${selectedModelLabel})`;
         } else {
-          providerChip = `<div class="msg-provider-chip chip-bedrock">⚡ Amazon Bedrock (Nova Micro) • $0.000035/1k • ${elapsed}ms • S3 Vector RAG</div>`;
-          providerMeta = 'Amazon Bedrock (Nova Micro)';
+          providerChip = `<div class="msg-provider-chip chip-bedrock">⚡ Amazon Bedrock • ${selectedModelLabel} • $0.000035/1k • ${elapsed}ms • S3 Vector RAG</div>`;
+          providerMeta = `Amazon Bedrock (${selectedModelLabel})`;
         }
 
         chatBox.innerHTML += `
@@ -3720,7 +3733,7 @@ def handler(event, context):
         chatBox.scrollTop = chatBox.scrollHeight;
         
         addLog(selectedHost.toUpperCase(), 'tag-bedrock', `Response returned in ${elapsed}ms via [${providerMeta}]`);
-        addCloudWatchLog('METRICS', 'tag-bedrock', `[INFERENCE_METRICS] Provider=${selectedHost} | Latency=${elapsed}ms | Memory=6144MB | CloudWatch=/aws/lambda/BedrockMcpAgentStack-AgentRuntime | S3_Docs=6`);
+        addCloudWatchLog('METRICS', 'tag-bedrock', `[INFERENCE_METRICS] Provider=${selectedHost} | ModelId=${selectedModelId} | Latency=${elapsed}ms | Memory=6144MB | CloudWatch=/aws/lambda/BedrockMcpAgentStack-AgentRuntime | S3_Docs=6`);
 
         if (isAutoSaveSessionEnabled) {
           saveIndividualMessage(null, respText, 'assistant');

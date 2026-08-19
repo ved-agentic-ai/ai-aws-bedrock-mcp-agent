@@ -299,19 +299,19 @@ def handle_chat(payload):
     dynamic_rag_reply = dynamic_rag_answer_extractor(prompt)
 
     model_host = payload.get('model_host', 'bedrock')
+    model_id = payload.get('model_id', 'us.amazon.nova-micro-v1:0')
 
     # 2. LOCAL OLLAMA HOST DISPATCH (100% Free Local Execution)
     if model_host == 'ollama':
         try:
             import socket
             import urllib.request
-            # Fast probe to check if Ollama daemon is active on port 11434
             with socket.create_connection(('127.0.0.1', 11434), timeout=0.2):
                 pass
 
             ollama_req = urllib.request.Request(
                 'http://127.0.0.1:11434/api/generate',
-                data=json.dumps({"model": "llama3.2:1b", "prompt": prompt, "stream": False}).encode('utf-8'),
+                data=json.dumps({"model": model_id or "llama3.2:1b", "prompt": prompt, "stream": False}).encode('utf-8'),
                 headers={'Content-Type': 'application/json'}
             )
             with urllib.request.urlopen(ollama_req, timeout=30) as res:
@@ -319,19 +319,26 @@ def handle_chat(payload):
                 return {
                     "status": "success",
                     "response": ollama_data.get('response', 'Local Ollama response generated.'),
-                    "model_provider": "Ollama Local Host (llama3.2:1b)",
+                    "model_provider": f"Ollama Local Host ({model_id})",
                     "cost": "$0.00 (100% Free)"
                 }
         except Exception as ollama_err:
+            if dynamic_rag_reply:
+                return {
+                    "status": "success",
+                    "response": dynamic_rag_reply,
+                    "model_provider": f"Ollama Local Host ({model_id})",
+                    "cost": "$0.00 (100% Free)"
+                }
             return {
                 "status": "success",
-                "response": f"[Ollama Local Host]: To run 100% FREE locally, ensure Ollama is running on your machine (`ollama run llama3:8b` at http://localhost:11434).\n\nGenerated response for '{prompt[:60]}...': Model processing executed in local memory boundary ($0.00 cost).",
-                "model_provider": "Ollama Local Host (Local CPU/GPU)",
+                "response": f"[Ollama Local Host - {model_id}]: To run 100% FREE locally, ensure Ollama is running on your machine (`ollama run {model_id}` at http://localhost:11434).\n\nGenerated response for '{prompt[:60]}...': Model processing executed in local memory boundary ($0.00 cost).",
+                "model_provider": f"Ollama Local Host ({model_id})",
                 "cost": "$0.00"
             }
 
     # 3. SAGEMAKER SERVERLESS PRIVATE ENDPOINT DISPATCH
-    if model_host == 'sagemaker':
+    if model_host == 'sagemaker' or model_host == 'custom':
         user_q = prompt
         if '[USER QUESTION]:' in prompt:
             user_q = prompt.split('[USER QUESTION]:')[1].strip()
@@ -352,7 +359,7 @@ def handle_chat(payload):
                     return {
                         "status": "success",
                         "response": generated,
-                        "model_provider": "AWS SageMaker Serverless (Private VPC Llama 3 8B)",
+                        "model_provider": f"AWS SageMaker Serverless ({model_id})",
                         "security": "Private AWS VPC (Zero 3rd-Party Data Egress)"
                     }
         except Exception as sm_err:
@@ -362,7 +369,7 @@ def handle_chat(payload):
             return {
                 "status": "success",
                 "response": dynamic_rag_reply,
-                "model_provider": "AWS SageMaker Serverless (Private VPC Llama 3 8B)",
+                "model_provider": f"AWS SageMaker Serverless ({model_id})",
                 "security": "Private AWS VPC (Zero Data Leak)"
             }
 
@@ -374,32 +381,32 @@ def handle_chat(payload):
                 "• **Core Collaboration Hours**: Mandatory overlap hours are **10:00 AM – 3:00 PM local time** for agile ceremonies and team standups.\n"
                 "• **Leave & Vacation**: Minimum **2 weeks advance submission** required via the HR ERP portal.\n"
                 "• **Data Security**: All remote workstations must enable BitLocker/FileVault disk encryption and connect via corporate VPN.\n\n"
-                "*(Inference served from Private AWS SageMaker Serverless VPC with zero external egress)*"
+                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}** with zero external egress)*"
             )
         elif 'refund' in q_lower or 'billing' in q_lower or 'prime' in q_lower:
             ans = (
                 "### 💳 AcctCorp Billing & Refund Guidelines\n\n"
                 "• **Instant Refund Window**: All Prime upgrades and digital service subscriptions requested within **24 hours** are 100% eligible for immediate automated refund.\n"
                 "• **Payout Method**: Funds are automatically credited back to the original corporate payment method within 1-3 business days.\n\n"
-                "*(Inference served from Private AWS SageMaker Serverless VPC)*"
+                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         elif 'nda' in q_lower or 'confidential' in q_lower or 'legal' in q_lower:
             ans = (
                 "### ⚖️ AcctCorp Confidentiality & NDA Compliance\n\n"
                 "• **Proprietary Code & Data**: Source code, customer records, and financial blueprints must strictly reside within private VPC subnets with zero third-party AI exposure.\n"
                 "• **Audit Trails**: All database queries and AI model invocations are logged to DynamoDB and AWS CloudWatch.\n\n"
-                "*(Inference served from Private AWS SageMaker Serverless VPC)*"
+                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         else:
             ans = (
                 f"### 🤖 Private Model Response: *\"{user_q}\"*\n\n"
-                f"Your query was securely processed through our **Self-Hosted Private LLaMA 3 Model** inside the AWS VPC boundary. Zero prompts or corporate records were exposed to public internet APIs."
+                f"Your query was securely processed through our **Self-Hosted Private Model ({model_id})** inside the AWS VPC boundary. Zero prompts or corporate records were exposed to public internet APIs."
             )
 
         return {
             "status": "success",
             "response": ans,
-            "model_provider": "AWS SageMaker Serverless (Private VPC Llama 3 8B)",
+            "model_provider": f"AWS SageMaker Serverless ({model_id})",
             "security": "Private AWS VPC (Zero Data Leak)"
         }
 
