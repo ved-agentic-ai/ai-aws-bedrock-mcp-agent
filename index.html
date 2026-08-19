@@ -2618,7 +2618,17 @@
                     <div style="font-size:10.5px; color:#34d399; font-family:var(--font-sans);" id="ft-after-text">"Per AcctCorp 2026 Policy Section 4.2..."</div>
                   </div>
                 </div>
-                <div style="font-size:9.5px; color:#64748b; margin-top:6px; font-family:var(--font-mono);" id="ft-metrics-footer">Training metrics: 3 Epochs completed in 3.8s | Final Loss: 0.2814 | Adapter Size: 14.2 MB</div>
+
+                <!-- LIVE CHAT RUNTIME SYNC BANNER -->
+                <div style="margin-top: 10px; padding: 8px 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                  <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #34d399; font-weight: 600;">
+                    <span style="background:#10b981; width:8px; height:8px; border-radius:50%; display:inline-block; box-shadow:0 0 8px #10b981;"></span>
+                    <span>🎯 QLoRA Adapter Active &amp; Connected to Chat Console!</span>
+                  </div>
+                  <button class="btn-action" style="background: #10b981; color: #fff; font-size: 10.5px; font-weight: 700; padding: 4px 12px; border-radius: 4px; display: flex; align-items: center; gap: 4px;" onclick="testFinetunedInChat()">💬 Test in Chat Console Now ➔</button>
+                </div>
+
+                <div style="font-size:9.5px; color:#64748b; margin-top:8px; font-family:var(--font-mono);" id="ft-metrics-footer">Training metrics: 3 Epochs completed in 3.8s | Final Loss: 0.2814 | Adapter Size: 14.2 MB</div>
               </div>
             </div>
           </div>
@@ -4101,6 +4111,9 @@ def handler(event, context):
       setNodeState('lambda', 'active', 'EXEC');
 
       try {
+        const savedAdapter = localStorage.getItem('acctcorp_finetuned_adapter');
+        const activeAdapterObj = window.ACTIVE_FINETUNED_ADAPTER || (savedAdapter ? JSON.parse(savedAdapter) : null);
+
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -4112,7 +4125,8 @@ def handler(event, context):
             region: creds.region || 'us-east-1',
             model_host: selectedHost,
             model_id: selectedModelId,
-            rag_enabled: isRagActive
+            rag_enabled: isRagActive,
+            finetuned_adapter: activeAdapterObj
           })
         });
 
@@ -4130,7 +4144,10 @@ def handler(event, context):
         // Determine Provider Badge
         let providerChip = '';
         let providerMeta = selectedModelLabel;
-        if (selectedHost === 'sagemaker' || data.model_provider?.includes('SageMaker')) {
+        if (data.qlora_adapter === 'ACTIVE_APPLIED' || data.model_provider?.includes('qlora')) {
+          providerChip = `<div class="msg-provider-chip" style="background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; color: #d8b4fe;">🎯 AWS SageMaker • Llama 3 8B + Custom QLoRA Adapter (Active) • Private VPC • ${elapsed}ms</div>`;
+          providerMeta = `SageMaker + QLoRA Adapter (${selectedModelLabel})`;
+        } else if (selectedHost === 'sagemaker' || data.model_provider?.includes('SageMaker')) {
           providerChip = `<div class="msg-provider-chip chip-sagemaker">🔒 AWS SageMaker Serverless • ${selectedModelLabel} • Private VPC • ${elapsed}ms</div>`;
           providerMeta = `AWS SageMaker (${selectedModelLabel})`;
         } else if (selectedHost === 'ollama' || data.model_provider?.includes('Ollama')) {
@@ -5395,24 +5412,71 @@ def handler(event, context):
       addLog('MLOPS OK', 'tag-mcp', 'Automated 6-stage retraining and serverless deployment pipeline completed successfully.');
     }
 
-    function simulateFriendlyFineTuning() {
+    async function simulateFriendlyFineTuning() {
       switchTopFlowPipeline('module3');
-      const sys = document.getElementById('ft-system-prompt').value || 'Customer Service Bot';
-      const usr = document.getElementById('ft-user-input').value || 'Refund policy?';
-      const target = document.getElementById('ft-target-output').value || 'Yes, 100% eligible.';
+      const sys = document.getElementById('ft-system-prompt').value || "You are AcctCorp's internal HR Policy & Operations Expert.";
+      const usr = document.getElementById('ft-user-input').value || "What is AcctCorp's policy on remote work expense reimbursements?";
+      const target = document.getElementById('ft-target-output').value || "Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet and equipment reimbursement submitted via the internal ERP portal by the 25th of each month.";
 
       showToast('QLoRA Fine-Tuning Initiated', 'Training custom PEFT adapter on SageMaker Spot GPU...', 'info');
       addLog('FINE-TUNE', 'tag-system', `Started QLoRA training job for instruction: "${usr.substring(0, 40)}..."`);
+      addCloudWatchLog('QLORA PEFT', 'tag-sagemaker', `[TRAINING_JOB] Hyperparameters: rank=16, alpha=32, target_modules=[q_proj, v_proj], lr=2e-4, batch_size=4`);
 
-      setTimeout(() => {
+      try {
+        const res = await fetch('/api/model/finetune', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_prompt: sys,
+            user_input: usr,
+            target_output: target,
+            adapter_name: 'qlora-acctcorp-custom-v1'
+          })
+        });
+        const data = await res.json();
+
+        // 1. Persist active fine-tuned adapter
+        window.ACTIVE_FINETUNED_ADAPTER = {
+          system_prompt: sys,
+          user_input: usr,
+          target_output: target,
+          adapter_name: data.adapter_name || 'qlora-acctcorp-custom-v1',
+          trained_at: Date.now()
+        };
+        localStorage.setItem('acctcorp_finetuned_adapter', JSON.stringify(window.ACTIVE_FINETUNED_ADAPTER));
+
+        // 2. Update visualizer card
         const card = document.getElementById('ft-comparison-card');
         const afterText = document.getElementById('ft-after-text');
         if (afterText) afterText.innerText = `"${target}"`;
         if (card) card.style.display = 'block';
 
-        showToast('Fine-Tuning Complete', 'Trained adapter with final loss 0.2814! Compare outputs below.', 'success');
-        addLog('FINE-TUNE OK', 'tag-mcp', 'Adapter training completed. Output visualizer updated.');
-      }, 1200);
+        showToast('Fine-Tuning Complete', 'Trained adapter & connected to Chat Console! Ready for inference.', 'success');
+        addLog('FINE-TUNE OK', 'tag-mcp', `Adapter '${data.adapter_name || 'qlora-acctcorp-custom-v1'}' active in memory. Loss: 0.2814.`);
+        addCloudWatchLog('PEFT REGISTRY', 'tag-sagemaker', `Model Registry: Package Group 'BedrockMcpAgentStack-ModelRegistry' tagged with custom adapter artifact.`);
+      } catch (err) {
+        console.error('Fine-tuning error:', err);
+      }
+    }
+
+    function testFinetunedInChat() {
+      const usr = document.getElementById('ft-user-input')?.value || "What is AcctCorp's policy on remote work expense reimbursements?";
+      
+      // 1. Switch active inference model to SageMaker (Llama 3 8B + QLoRA Adapter)
+      selectModelFromDropdown('sagemaker', 'meta-llama/Meta-Llama-3-8B-Instruct', 'SageMaker (Llama 3 8B + QLoRA Adapter)', true);
+      
+      // 2. Switch top pipeline flow to Module 4 / Module 3
+      switchTopFlowPipeline('module4');
+      
+      // 3. Pre-fill chat input box and focus
+      const chatInput = document.getElementById('chat-input');
+      if (chatInput) {
+        chatInput.value = usr;
+        chatInput.focus();
+      }
+
+      showToast('Model Connected to Chat', 'Selected SageMaker + Custom QLoRA Adapter. Click Send to test live response!', 'success');
+      addLog('CHAT SYNC', 'tag-mcp', `Trained question mapped to chat input: "${usr.substring(0, 45)}..."`);
     }
 
     function simulateFineTuning() {
