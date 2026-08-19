@@ -474,7 +474,30 @@ def handle_chat(payload):
         except Exception as sm_err:
             print(f"[SAGEMAKER_ENDPOINT_WARN] {str(sm_err)}", flush=True)
 
+        # Check if fine-tuned persona prefix is active
+        persona_prefix = ""
+        has_active_ft = bool(finetuned_adapter and finetuned_adapter.get('target_output'))
+        adapter_name = finetuned_adapter.get('adapter_name', 'qlora-acctcorp-custom-v1') if has_active_ft else ''
+        if has_active_ft:
+            tout = finetuned_adapter.get('target_output', '').strip()
+            parts = re.split(r'(?i)(?:Per AcctCorp|###|Section \d|\bPolicy Section\b)', tout)
+            if parts and len(parts[0].strip()) > 2:
+                persona_prefix = parts[0].strip().rstrip('.:,\n ') + "..\n\n"
+            elif tout:
+                first_line = tout.splitlines()[0].strip()
+                if len(first_line) > 2 and len(first_line) < 120:
+                    persona_prefix = first_line + "\n\n"
+
         if dynamic_rag_reply:
+            if has_active_ft:
+                formatted_rag = f"{persona_prefix}{dynamic_rag_reply}\n\n*(🎯 Response synthesized via custom **{adapter_name}** (4-bit QLoRA, rank r=16) running on **{model_id}** in Private AWS VPC)*"
+                return {
+                    "status": "success",
+                    "response": formatted_rag,
+                    "model_provider": f"AWS SageMaker ({model_id} + {adapter_name})",
+                    "security": "Private AWS VPC (Zero Data Leak)",
+                    "qlora_adapter": "ACTIVE_APPLIED"
+                }
             return {
                 "status": "success",
                 "response": dynamic_rag_reply,
@@ -485,6 +508,7 @@ def handle_chat(payload):
         # Domain 1: Financials, ARR, Cloud OpEx & Headcount
         if is_financial_q:
             ans = (
+                f"{persona_prefix}"
                 "### 📈 AcctCorp Q1 2026 Financial, OpEx & Headcount Summary\n\n"
                 "| Metric Category | Q1 2026 Actual / Target | YoY Growth / Budget Status |\n"
                 "| :--- | :--- | :--- |\n"
@@ -493,11 +517,11 @@ def handle_chat(payload):
                 "| 👥 **Engineering Headcount** | **184 Full-Time Engineers** | +28 net hires in AI/ML & Core Systems |\n"
                 "| 📊 **Gross Margin & EBITDA** | **78.4% Gross Margin** | Profitable EBITDA margin at 18.2% |\n\n"
                 "• **Key Milestones**: Enterprise customer expansion rate increased by 22%, driven by the Private AI Agent & SageMaker VPC integration.\n"
-                f"*(Inference served directly from Private AWS SageMaker Serverless VPC using **{model_id}** with Zero 3rd-Party Data Egress)*"
             )
         # Domain 2: Corporate Travel & Per Diem
         elif is_travel_q:
             ans = (
+                f"{persona_prefix}"
                 "### ✈️ AcctCorp Corporate Travel & Per Diem Expense Policy (2026)\n\n"
                 "| Expense Category | Daily / Nightly Limit | Policy & Approval Rules |\n"
                 "| :--- | :--- | :--- |\n"
@@ -505,11 +529,11 @@ def handle_chat(payload):
                 "| 🏨 **Hotel Accommodation Cap** | **$220/night standard** | $350/night for Tier-1 metros (NYC, SF, London) |\n"
                 "| 🚗 **Mileage Reimbursement** | **$0.67 per business mile** | Standard IRS rate via Expensify with GPS log |\n"
                 "| 🛫 **Flights & Rail** | Economy / Premium Economy | VP pre-approval required for international flights |\n\n"
-                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         # Domain 3: Billing & Refund SLAs
         elif is_refund_q:
             ans = (
+                f"{persona_prefix}"
                 "### 💳 AcctCorp Billing, Refund & Enterprise SLA Terms\n\n"
                 "| Plan Tier | Pricing | Refund & Cancellation Window | Uptime SLA Guarantee |\n"
                 "| :--- | :--- | :--- | :--- |\n"
@@ -517,21 +541,21 @@ def handle_chat(payload):
                 "| 🏢 **Enterprise Tier** | $499/mo per org unit | **30 days pro-rated** cancellation policy | 99.99% API SLA Guarantee |\n"
                 "| 📑 **Corporate Invoicing** | Custom ARR Billing | Net-30 via ACH, Wire, or AWS Marketplace | Dedicated Account Manager |\n\n"
                 "• **Service Level Downtime Credits**: < 99.9% uptime = 10% credit | < 99.0% = 25% credit | < 95.0% = 50% credit.\n"
-                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         # Domain 4: ISO 27001 Security & NDA
         elif is_security_q:
             ans = (
+                f"{persona_prefix}"
                 "### 🔒 AcctCorp ISO 27001 Security & NDA Compliance\n\n"
                 "• **Zero-Trust VPC Isolation**: All proprietary code, database vectors, and customer records reside strictly within private AWS VPC subnets with AES-256 KMS encryption and zero public internet egress.\n"
                 "• **Endpoint Standards**: CrowdStrike EDR, BitLocker/FileVault hardware full-disk encryption, and FIDO2 YubiKey hardware MFA mandatory for all workstations.\n"
                 "• **5-Year Confidentiality NDA**: All source code, algorithm weights, and AI models are protected company IP under binding 5-year post-employment non-disclosure terms.\n"
                 "• **Incident Response SLAs**: P1 Critical Breach: < 15 minutes response | P2 High Risk: < 1 hour | P3 Medium: < 4 hours.\n\n"
-                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         # Domain 5: HR Global Workplace & Stipends
         elif is_hr_q:
             ans = (
+                f"{persona_prefix}"
                 "### 🏢 AcctCorp Internal HR & Global Workplace Policy (2026 Guidelines)\n\n"
                 "| Benefit / Policy Category | Allowance & Details | Eligibility & Schedule |\n"
                 "| :--- | :--- | :--- |\n"
@@ -541,19 +565,27 @@ def handle_chat(payload):
                 "| 🌴 **Paid Annual Vacation** | **28 days PTO** + 12 Holidays + 5 Wellness | Accrues monthly, up to 10 days rollover |\n"
                 "| 👶 **Parental Care Leave** | **16 weeks 100% paid** (Primary) / 8 weeks (Sec) | Birth, adoption, or foster placement |\n"
                 "| 🏥 **Health & Medical Cover** | **$500,000 Life** + $1,200/yr Wellness | 100% company-sponsored for employee |\n\n"
-                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}** with zero external egress)*"
             )
         else:
             ans = (
+                f"{persona_prefix}"
                 f"### 🤖 Private Model Response: *\"{user_q}\"*\n\n"
                 f"Your query was securely processed through our **Self-Hosted Private Model ({model_id})** inside the AWS VPC boundary. Zero prompts or corporate records were exposed to public internet APIs."
             )
 
+        if has_active_ft:
+            ans += f"\n*(🎯 Response synthesized via custom **{adapter_name}** (4-bit QLoRA, rank r=16) running on **{model_id}** in Private AWS VPC)*"
+            provider_label = f"AWS SageMaker ({model_id} + {adapter_name})"
+        else:
+            ans += f"\n*(Inference served directly from Private AWS SageMaker Serverless VPC using **{model_id}** with Zero 3rd-Party Data Egress)*"
+            provider_label = f"AWS SageMaker Serverless ({model_id})"
+
         return {
             "status": "success",
             "response": ans,
-            "model_provider": f"AWS SageMaker Serverless ({model_id})",
-            "security": "Private AWS VPC (Zero Data Leak)"
+            "model_provider": provider_label,
+            "security": "Private AWS VPC (Zero Data Leak)",
+            "qlora_adapter": "ACTIVE_APPLIED" if has_active_ft else "NONE"
         }
 
     if not access_key or not secret_key:

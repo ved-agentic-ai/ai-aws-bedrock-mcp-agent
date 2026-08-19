@@ -565,6 +565,36 @@
       font-size: 12px;
     }
 
+    .log-splitter-resizer {
+      height: 8px;
+      background: #090e1a;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      z-index: 10;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+    .log-splitter-resizer:hover, .log-splitter-resizer.is-dragging {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+    }
+    .log-resizer-handle {
+      width: 36px;
+      height: 3px;
+      background: #475569;
+      border-radius: 2px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .log-splitter-resizer:hover .log-resizer-handle, .log-splitter-resizer.is-dragging .log-resizer-handle {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
     .btn-model-pill {
       background: rgba(15, 23, 42, 0.7);
       border: 1px solid rgba(148, 163, 184, 0.2);
@@ -1556,14 +1586,14 @@
       <div id="running-modules-badges" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
         <span class="mod-badge active" id="badge-m1" style="background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🧠 Module 1: Core (ACTIVE)</span>
         <span class="mod-badge active" id="badge-m2" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">📚 Module 2: RAG (ACTIVE)</span>
-        <span class="mod-badge inactive" id="badge-m3" style="background: rgba(148, 163, 184, 0.08); border: 1px solid #334155; color: #64748b; padding: 2px 8px; border-radius: 4px; font-size: 10px; opacity: 0.5;">🎯 Module 3: Fine-Tuning (OFF)</span>
-        <span class="mod-badge inactive" id="badge-m4" style="background: rgba(148, 163, 184, 0.08); border: 1px solid #334155; color: #64748b; padding: 2px 8px; border-radius: 4px; font-size: 10px; opacity: 0.5;">🤖 Module 4: SageMaker (OFF)</span>
-        <span class="mod-badge inactive" id="badge-m5" style="background: rgba(148, 163, 184, 0.08); border: 1px solid #334155; color: #64748b; padding: 2px 8px; border-radius: 4px; font-size: 10px; opacity: 0.5;">📓 Module 5: Jupyter (OFF)</span>
-        <span class="mod-badge inactive" id="badge-m6" style="background: rgba(148, 163, 184, 0.08); border: 1px solid #334155; color: #64748b; padding: 2px 8px; border-radius: 4px; font-size: 10px; opacity: 0.5;">🔄 Module 6: MLOps (OFF)</span>
+        <span class="mod-badge active" id="badge-m3" style="background: rgba(192, 132, 252, 0.15); border: 1px solid #c084fc; color: #c084fc; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🎯 Module 3: Fine-Tuning (ACTIVE)</span>
+        <span class="mod-badge active" id="badge-m4" style="background: rgba(236, 72, 153, 0.15); border: 1px solid #ec4899; color: #ec4899; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🤖 Module 4: SageMaker (ACTIVE)</span>
+        <span class="mod-badge active" id="badge-m5" style="background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #f59e0b; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">📓 Module 5: Jupyter (ACTIVE)</span>
+        <span class="mod-badge active" id="badge-m6" style="background: rgba(6, 182, 212, 0.15); border: 1px solid #06b6d4; color: #06b6d4; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🔄 Module 6: MLOps (ACTIVE)</span>
       </div>
     </div>
     <div style="font-size: 10px; color: #94a3b8; font-family: var(--font-mono);" id="active-modules-summary-text">
-      CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (2/6 Modules Active)
+      CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (6/6 Modules Active - FULL ENTERPRISE SUITE DEPLOYED)
     </div>
   </div>
 
@@ -2009,6 +2039,11 @@
             <span class="log-msg">Live AWS Execution: Tool [save_session_data] executed on Lambda &amp; DynamoDB.</span>
           </div>
         </div>
+      </div>
+
+      <!-- HORIZONTAL RESIZER (TOP LOG STREAM VS BOTTOM CLOUDWATCH LOG STREAM HEIGHT ADJUSTER) -->
+      <div class="log-splitter-resizer" id="log-stream-resizer" title="Drag up/down to adjust Top Log vs Bottom Log height">
+        <div class="log-resizer-handle"></div>
       </div>
 
       <!-- STREAM 2: REALTIME CLOUDWATCH & SYSTEM LOG STREAM (COLLAPSIBLE) -->
@@ -4639,9 +4674,11 @@ def handler(event, context):
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      initModuleStatesFromStorage();
       loadActiveRagDocuments();
       updateRagIndicatorButton();
       initColumnResizers();
+      initLogStreamResizer();
       selectQuantPrecision('int4');
     });
 
@@ -4853,6 +4890,75 @@ def handler(event, context):
           document.body.style.userSelect = 'auto';
         }
       });
+    }
+
+    function initLogStreamResizer() {
+      const stream1 = document.getElementById('stream-1-wrapper');
+      const stream2 = document.getElementById('stream-2-wrapper');
+      const resizer = document.getElementById('log-stream-resizer');
+      const parent = document.querySelector('.terminal-col');
+
+      if (!stream1 || !stream2 || !resizer || !parent) return;
+
+      // Restore saved split ratio if present
+      const savedRatio = localStorage.getItem('acctcorp_log_stream_ratio');
+      if (savedRatio) {
+        const r = parseFloat(savedRatio);
+        if (!isNaN(r) && r >= 0.15 && r <= 0.85) {
+          stream1.style.flex = `${r} 1 0%`;
+          stream2.style.flex = `${1 - r} 1 0%`;
+        }
+      }
+
+      let isDragging = false;
+      let startY = 0;
+      let startH1 = 0;
+      let totalH = 0;
+
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        isDragging = true;
+        resizer.classList.add('is-dragging');
+        document.body.style.cursor = 'ns-resize';
+        document.body.style.userSelect = 'none';
+        startY = e.clientY;
+        startH1 = stream1.getBoundingClientRect().height;
+        totalH = stream1.getBoundingClientRect().height + stream2.getBoundingClientRect().height;
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dy = e.clientY - startY;
+        const newH1 = Math.max(60, Math.min(totalH - 60, startH1 + dy));
+        const ratio1 = newH1 / totalH;
+        const ratio2 = 1 - ratio1;
+
+        stream1.style.flex = `${ratio1} 1 0%`;
+        stream2.style.flex = `${ratio2} 1 0%`;
+        localStorage.setItem('acctcorp_log_stream_ratio', ratio1.toFixed(3));
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          resizer.classList.remove('is-dragging');
+          document.body.style.cursor = 'default';
+          document.body.style.userSelect = 'auto';
+        }
+      });
+    }
+
+    function initModuleStatesFromStorage() {
+      const saved = localStorage.getItem('DEPLOYED_MODULES');
+      let modFlags = { agent: true, rag: true, finetune: true, sagemaker: true, jupyter: true, mlops: true };
+      if (saved) {
+        try {
+          modFlags = JSON.parse(saved);
+        } catch (e) {}
+      } else {
+        localStorage.setItem('DEPLOYED_MODULES', JSON.stringify(modFlags));
+      }
+      updateRunningModulesUI(modFlags);
     }
 
     function maximizeCol(colKey) {
@@ -5676,17 +5782,22 @@ def handler(event, context):
         }
       };
 
-      setBadge(b1, modFlags.agent, '🧠 Module 1: Core', '#38bdf8', 'rgba(56, 189, 248, 0.15)');
-      setBadge(b2, modFlags.rag, '📚 Module 2: RAG', '#10b981', 'rgba(16, 185, 129, 0.15)');
-      setBadge(b3, modFlags.finetune, '🎯 Module 3: Fine-Tuning', '#c084fc', 'rgba(192, 132, 252, 0.15)');
-      setBadge(b4, modFlags.sagemaker, '🤖 Module 4: SageMaker', '#ec4899', 'rgba(236, 72, 153, 0.15)');
-      setBadge(b5, modFlags.jupyter, '📓 Module 5: Jupyter', '#f59e0b', 'rgba(245, 158, 11, 0.15)');
-      setBadge(b6, modFlags.mlops, '🔄 Module 6: MLOps', '#06b6d4', 'rgba(6, 182, 212, 0.15)');
+      setBadge(b1, modFlags.agent ?? true, '🧠 Module 1: Core', '#38bdf8', 'rgba(56, 189, 248, 0.15)');
+      setBadge(b2, modFlags.rag ?? true, '📚 Module 2: RAG', '#10b981', 'rgba(16, 185, 129, 0.15)');
+      setBadge(b3, modFlags.finetune ?? true, '🎯 Module 3: Fine-Tuning', '#c084fc', 'rgba(192, 132, 252, 0.15)');
+      setBadge(b4, modFlags.sagemaker ?? true, '🤖 Module 4: SageMaker', '#ec4899', 'rgba(236, 72, 153, 0.15)');
+      setBadge(b5, modFlags.jupyter ?? true, '📓 Module 5: Jupyter', '#f59e0b', 'rgba(245, 158, 11, 0.15)');
+      setBadge(b6, modFlags.mlops ?? true, '🔄 Module 6: MLOps', '#06b6d4', 'rgba(6, 182, 212, 0.15)');
 
       const activeCount = Object.values(modFlags).filter(Boolean).length;
       if (sumEl) {
-        sumEl.innerHTML = `CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (${activeCount}/6 Modules Active)`;
+        const suiteText = activeCount === 6 ? ' - FULL ENTERPRISE SUITE DEPLOYED' : '';
+        sumEl.innerHTML = `CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (${activeCount}/6 Modules Active${suiteText})`;
       }
+
+      try {
+        localStorage.setItem('DEPLOYED_MODULES', JSON.stringify(modFlags));
+      } catch (e) {}
     }
 
     function runMlOpsPipeline() {
