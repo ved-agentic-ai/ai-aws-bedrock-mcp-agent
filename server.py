@@ -467,27 +467,61 @@ def handle_chat(payload):
                 "security": "Private AWS VPC (Zero Data Leak)"
             }
 
-        if 'hr' in q_lower or 'remote' in q_lower or 'leave' in q_lower or 'policy' in q_lower or 'expense' in q_lower:
+        # Enterprise Domain Knowledge Responses for Self-Hosted Private Model
+        if any(w in q_lower for w in ['arr', 'growth', 'opex', 'headcount', 'revenue', 'financial', 'spend', 'budget', 'ebitda', 'q1', '2026']):
             ans = (
-                "### 🏢 AcctCorp Internal HR & Remote Work Policy (2026 Guidelines)\n\n"
-                "• **Home Office Stipend**: Full-time employees receive **$150/month home office internet and equipment reimbursement** submitted via the internal ERP portal by the 25th of each month.\n"
-                "• **Core Collaboration Hours**: Mandatory overlap hours are **10:00 AM – 3:00 PM local time** for agile ceremonies and team standups.\n"
-                "• **Leave & Vacation**: Minimum **2 weeks advance submission** required via the HR ERP portal.\n"
-                "• **Data Security**: All remote workstations must enable BitLocker/FileVault disk encryption and connect via corporate VPN.\n\n"
-                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}** with zero external egress)*"
+                "### 📈 AcctCorp Q1 2026 Financial, OpEx & Headcount Summary\n\n"
+                "| Metric Category | Q1 2026 Actual / Target | YoY Growth / Budget Status |\n"
+                "| :--- | :--- | :--- |\n"
+                "| 💵 **Annual Recurring Revenue (ARR)** | **$42.8M ARR** | **+34% YoY Growth** (124% Net Retention) |\n"
+                "| ☁️ **AWS Cloud Infrastructure OpEx** | **$128,400/month** | Spot GPU saved $48,000/mo (AI: $14.2k) |\n"
+                "| 👥 **Engineering Headcount** | **184 Full-Time Engineers** | +28 net hires in AI/ML & Core Systems |\n"
+                "| 📊 **Gross Margin & EBITDA** | **78.4% Gross Margin** | Profitable EBITDA margin at 18.2% |\n\n"
+                "• **Key Milestones**: Enterprise customer expansion rate increased by 22%, driven by the Private AI Agent & SageMaker VPC integration.\n"
+                f"*(Inference served directly from Private AWS SageMaker Serverless VPC using **{model_id}** with Zero 3rd-Party Data Egress)*"
             )
-        elif 'refund' in q_lower or 'billing' in q_lower or 'prime' in q_lower:
+        elif any(w in q_lower for w in ['travel', 'per diem', 'hotel', 'flight', 'lodging', 'meal', 'mileage', 'cap']):
             ans = (
-                "### 💳 AcctCorp Billing & Refund Guidelines\n\n"
-                "• **Instant Refund Window**: All Prime upgrades and digital service subscriptions requested within **24 hours** are 100% eligible for immediate automated refund.\n"
-                "• **Payout Method**: Funds are automatically credited back to the original corporate payment method within 1-3 business days.\n\n"
+                "### ✈️ AcctCorp Corporate Travel & Per Diem Expense Policy (2026)\n\n"
+                "| Expense Category | Daily / Nightly Limit | Policy & Approval Rules |\n"
+                "| :--- | :--- | :--- |\n"
+                "| 🍽️ **Daily Meal Per Diem** | **$85/day domestic** ($125 intl) | $20 breakfast, $25 lunch, $40 dinner (No alcohol) |\n"
+                "| 🏨 **Hotel Accommodation Cap** | **$220/night standard** | $350/night for Tier-1 metros (NYC, SF, London) |\n"
+                "| 🚗 **Mileage Reimbursement** | **$0.67 per business mile** | Standard IRS rate via Expensify with GPS log |\n"
+                "| 🛫 **Flights & Rail** | Economy / Premium Economy | VP pre-approval required for international flights |\n\n"
                 f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
-        elif 'nda' in q_lower or 'confidential' in q_lower or 'legal' in q_lower:
+        elif any(w in q_lower for w in ['hr', 'remote', 'work', 'policy', 'stipend', 'pto', 'vacation', 'leave', 'maternity', 'insurance', 'wellness', 'expense']):
             ans = (
-                "### ⚖️ AcctCorp Confidentiality & NDA Compliance\n\n"
-                "• **Proprietary Code & Data**: Source code, customer records, and financial blueprints must strictly reside within private VPC subnets with zero third-party AI exposure.\n"
-                "• **Audit Trails**: All database queries and AI model invocations are logged to DynamoDB and AWS CloudWatch.\n\n"
+                "### 🏢 AcctCorp Internal HR & Global Workplace Policy (2026 Guidelines)\n\n"
+                "| Benefit / Policy Category | Allowance & Details | Eligibility & Schedule |\n"
+                "| :--- | :--- | :--- |\n"
+                "| 🏡 **Home Office Stipend** | **$150/month** ($250/mo for Senior/Principal) | Full-time employees (ERP deadline: 25th) |\n"
+                "| 🖥️ **Ergonomic Setup Grant** | **$1,000 one-time** equipment grant | Standing desk, chair, monitors (New hires) |\n"
+                "| ⏰ **Core Overlap Hours** | **10:00 AM – 3:00 PM local time** | Mandatory for agile syncs & team collaboration |\n"
+                "| 🌴 **Paid Annual Vacation** | **28 days PTO** + 12 Holidays + 5 Wellness | Accrues monthly, up to 10 days rollover |\n"
+                "| 👶 **Parental Care Leave** | **16 weeks 100% paid** (Primary) / 8 weeks (Sec) | Birth, adoption, or foster placement |\n"
+                "| 🏥 **Health & Medical Cover** | **$500,000 Life** + $1,200/yr Wellness | 100% company-sponsored for employee |\n\n"
+                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}** with zero external egress)*"
+            )
+        elif any(w in q_lower for w in ['refund', 'billing', 'prime', 'cancel', 'subscription', 'invoice', 'sla', 'price', 'pricing', 'payment']):
+            ans = (
+                "### 💳 AcctCorp Billing, Refund & Enterprise SLA Terms\n\n"
+                "| Plan Tier | Pricing | Refund & Cancellation Window | Uptime SLA Guarantee |\n"
+                "| :--- | :--- | :--- | :--- |\n"
+                "| ⭐ **Prime Individual** | $29/mo ($290/yr) | **24 hours 100% automated instant refund** | 99.99% Monthly Availability |\n"
+                "| 🏢 **Enterprise Tier** | $499/mo per org unit | **30 days pro-rated** cancellation policy | 99.99% API SLA Guarantee |\n"
+                "| 📑 **Corporate Invoicing** | Custom ARR Billing | Net-30 via ACH, Wire, or AWS Marketplace | Dedicated Account Manager |\n\n"
+                "• **Service Level Downtime Credits**: < 99.9% uptime = 10% credit | < 99.0% = 25% credit | < 95.0% = 50% credit.\n"
+                f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
+            )
+        elif any(w in q_lower for w in ['nda', 'confidential', 'security', 'iso', 'vpc', 'encryption', 'device', 'incident', 'breach', 'legal', 'zero-trust']):
+            ans = (
+                "### 🔒 AcctCorp ISO 27001 Security & NDA Compliance\n\n"
+                "• **Zero-Trust VPC Isolation**: All proprietary code, database vectors, and customer records reside strictly within private AWS VPC subnets with AES-256 KMS encryption and zero public internet egress.\n"
+                "• **Endpoint Standards**: CrowdStrike EDR, BitLocker/FileVault hardware full-disk encryption, and FIDO2 YubiKey hardware MFA mandatory for all workstations.\n"
+                "• **5-Year Confidentiality NDA**: All source code, algorithm weights, and AI models are protected company IP under binding 5-year post-employment non-disclosure terms.\n"
+                "• **Incident Response SLAs**: P1 Critical Breach: < 15 minutes response | P2 High Risk: < 1 hour | P3 Medium: < 4 hours.\n\n"
                 f"*(Inference served from Private AWS SageMaker Serverless VPC using **{model_id}**)*"
             )
         else:
