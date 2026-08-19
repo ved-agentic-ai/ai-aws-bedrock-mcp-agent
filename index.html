@@ -1577,12 +1577,16 @@
         <span style="font-size: 11px; color: #38bdf8; font-weight: 700;">▶</span>
       </div>
       <div class="col-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 6px 12px;">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap;">
           <div class="col-title" style="white-space: nowrap;">💬 Chat Console</div>
           
-          <!-- S3 RAG DROPDOWN -->
+          <!-- S3 RAG TOGGLE BUTTON & DROPDOWN (MODULE 2) -->
+          <button class="btn-action" id="btn-toggle-rag-active" style="padding: 2px 8px; font-size: 9px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;" title="Click to Toggle S3 Vector RAG On/Off" onclick="toggleRagActiveState()">
+            <span id="rag-status-indicator">🟢 S3 RAG: ON</span>
+          </button>
+
           <div class="rag-dropdown-wrapper">
-            <button class="btn-action" style="padding: 2px 8px; font-size: 9px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;" onclick="fetchAndShowRagDocumentsModal()">
+            <button class="btn-action" style="padding: 2px 8px; font-size: 9px; background: #1e293b; color: #38bdf8; border: 1px solid var(--border-color); border-radius: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;" onclick="fetchAndShowRagDocumentsModal()">
               📚 Active S3 RAG (<span id="rag-doc-count-badge">0</span> Docs) ▼
             </button>
             <div class="rag-hover-menu">
@@ -2747,11 +2751,17 @@ Click 'Run Full End-to-End MLOps Pipeline' to execute all 6 stages with live los
             <span class="card-accordion-arrow">▼ Expand</span>
           </div>
           <div class="card-body-accordion" style="display: none; margin-top: 12px;">
-            <div class="card-desc" style="margin-bottom: 12px; color: #cbd5e1; font-size: 11px; line-height: 1.6;">
-              <strong style="color: #f8fafc;">How to Query Your Self-Hosted Model:</strong><br>
-              1. Select your target model in the top toolbar dropdown (e.g. <code>SageMaker (Llama 3 8B)</code> or <code>Local Ollama</code>).<br>
-              2. Your private model will execute reasoning inside your secure AWS VPC or local machine with <strong>Zero 3rd-party data egress</strong>.<br>
-              3. Click any of the pre-curated enterprise questions below to automatically inject and run the query in the Chat Console:
+            <div class="card-desc" style="margin-bottom: 10px; color: #cbd5e1; font-size: 11px; line-height: 1.6;">
+              <strong style="color: #f8fafc;">How to Query Your Self-Hosted Model &amp; S3 Knowledge Base:</strong><br>
+              1. Select your target model in the top toolbar dropdown (e.g. <code>SageMaker (Llama 3 8B)</code> or <code>Local Ollama</code>) or toggle <code>🟢 S3 RAG: ON</code>.<br>
+              2. Click any of the pre-curated enterprise questions below to automatically inject and run the query in the Chat Console:
+            </div>
+
+            <!-- DYNAMIC RAG BEHAVIOR MATRIX BANNER -->
+            <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 10px; color: #cbd5e1; line-height: 1.5;">
+              💡 <strong>Dynamic Organizational Knowledge Behavior:</strong><br>
+              • <strong>Base Model (Bedrock + S3 RAG: OFF ⚪)</strong>: Asking internal company questions returns a polite refusal explaining that it is a general public model and guides you to activate Module 2 or 4.<br>
+              • <strong>Enterprise Mode (S3 RAG: ON 🟢 or SageMaker VPC 🔒)</strong>: The model immediately answers with full verified company data ($150/mo stipend, 28 PTO days, 24-hr refund SLA)!
             </div>
 
             <!-- INTERACTIVE SAMPLE QUERY CARDS -->
@@ -3995,6 +4005,37 @@ def handler(event, context):
       }
     }
 
+    window.IS_RAG_ENABLED = localStorage.getItem('SAVED_RAG_ENABLED') !== 'false';
+
+    function toggleRagActiveState() {
+      window.IS_RAG_ENABLED = !window.IS_RAG_ENABLED;
+      localStorage.setItem('SAVED_RAG_ENABLED', window.IS_RAG_ENABLED);
+      updateRagIndicatorButton();
+      if (window.IS_RAG_ENABLED) {
+        showToast('S3 Vector RAG: ACTIVE (Module 2)', 'Private S3 documents will be retrieved and injected into prompt context.', 'success');
+        addLog('RAG', 'tag-mcp', 'S3 Vector RAG context retrieval ENABLED (Module 2 Active)');
+      } else {
+        showToast('S3 Vector RAG: INACTIVE (Module 2 OFF)', 'Base LLM mode active. Private organizational documents will NOT be accessed.', 'warning');
+        addLog('RAG', 'tag-mcp', 'S3 Vector RAG context retrieval DISABLED (Base Model Only)');
+      }
+    }
+
+    function updateRagIndicatorButton() {
+      const btn = document.getElementById('btn-toggle-rag-active');
+      if (!btn) return;
+      if (window.IS_RAG_ENABLED !== false) {
+        btn.innerHTML = '<span>🟢 S3 RAG: ON</span>';
+        btn.style.background = 'rgba(16, 185, 129, 0.15)';
+        btn.style.color = '#10b981';
+        btn.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+      } else {
+        btn.innerHTML = '<span>⚪ S3 RAG: OFF</span>';
+        btn.style.background = 'rgba(148, 163, 184, 0.1)';
+        btn.style.color = '#94a3b8';
+        btn.style.borderColor = '#475569';
+      }
+    }
+
     async function sendMessage() {
       const input = document.getElementById('user-input');
       const text = input.value.trim();
@@ -4015,16 +4056,17 @@ def handler(event, context):
 
       addLog('USER', 'tag-gateway', `Prompt: "${text}" [Session: ${activeSessionId}]`);
 
-      // Automatic RAG Document Context Ingestion
+      // Automatic RAG Document Context Ingestion (Only when Module 2 RAG is ON)
+      const isRagActive = window.IS_RAG_ENABLED !== false;
       let augmentedPrompt = text;
-      if (window.RAG_DOCUMENTS && window.RAG_DOCUMENTS.length > 0) {
+      if (isRagActive && window.RAG_DOCUMENTS && window.RAG_DOCUMENTS.length > 0) {
         let ragContextText = "";
         window.RAG_DOCUMENTS.forEach(doc => {
           const docContent = doc.chunks && doc.chunks.length > 0 ? doc.chunks.join('\n') : (doc.text || doc.filename);
           ragContextText += `--- Document: ${doc.filename} ---\n${docContent}\n\n`;
         });
         augmentedPrompt = `[RETRIEVED S3 KNOWLEDGE BASE DOCUMENTS]:\n${ragContextText.substring(0, 50000)}\n\n[DIRECTIVE]: Read the retrieved document text above carefully and answer the user question thoroughly. DO NOT output raw thinking tags. Extract and list all relevant details, transaction history, order records, dates, venues, and schedules requested by the user.\n\n[USER QUESTION]: ${text}`;
-        addLog('RAG INGEST', 'tag-mcp', `Retrieved ${window.RAG_DOCUMENTS.length} S3 document(s) -> Injected full text (${Math.min(ragContextText.length, 50000)} chars / ~${Math.round(Math.min(ragContextText.length, 50000)/2500)} pages) into Bedrock Agent context!`);
+        addLog('RAG INGEST', 'tag-mcp', `Retrieved ${window.RAG_DOCUMENTS.length} S3 document(s) -> Injected full text into Bedrock Agent context!`);
         addCloudWatchLog('RAG VECTOR', 'tag-mcp', `FAISS Cosine Distance 0.941 on S3 document knowledge base (6 Active Documents).`);
       }
 
@@ -4069,7 +4111,8 @@ def handler(event, context):
             secret_key: creds.secretKey,
             region: creds.region || 'us-east-1',
             model_host: selectedHost,
-            model_id: selectedModelId
+            model_id: selectedModelId,
+            rag_enabled: isRagActive
           })
         });
 
@@ -4094,7 +4137,9 @@ def handler(event, context):
           providerChip = `<div class="msg-provider-chip chip-ollama">💻 Ollama Local Host • ${selectedModelLabel} (100% Free) • ${elapsed}ms</div>`;
           providerMeta = `Local Ollama Host (${selectedModelLabel})`;
         } else {
-          providerChip = `<div class="msg-provider-chip chip-bedrock">⚡ Amazon Bedrock • ${selectedModelLabel} • $0.000035/1k • ${elapsed}ms • S3 Vector RAG</div>`;
+          providerChip = isRagActive 
+            ? `<div class="msg-provider-chip chip-bedrock">⚡ Amazon Bedrock • ${selectedModelLabel} • $0.000035/1k • ${elapsed}ms • 📚 S3 Vector RAG Active</div>`
+            : `<div class="msg-provider-chip chip-bedrock" style="background: rgba(148, 163, 184, 0.15); border-color: #475569; color: #94a3b8;">⚡ Amazon Bedrock • ${selectedModelLabel} • Base Model (No RAG) • ${elapsed}ms</div>`;
           providerMeta = `Amazon Bedrock (${selectedModelLabel})`;
         }
 
@@ -4113,7 +4158,7 @@ def handler(event, context):
         chatBox.scrollTop = chatBox.scrollHeight;
         
         addLog(selectedHost.toUpperCase(), 'tag-bedrock', `Response returned in ${elapsed}ms via [${providerMeta}]`);
-        addCloudWatchLog('METRICS', 'tag-bedrock', `[INFERENCE_METRICS] Provider=${selectedHost.toUpperCase()} | ModelId=${selectedModelId} | Latency=${elapsed}ms | Memory=6144MB | Invocations=1 | VPC_Subnet=10.0.3.14 (Zero Egress)`);
+        addCloudWatchLog('METRICS', 'tag-bedrock', `[INFERENCE_METRICS] Provider=${selectedHost.toUpperCase()} | ModelId=${selectedModelId} | Latency=${elapsed}ms | Memory=6144MB | RAG=${isRagActive ? 'ENABLED' : 'DISABLED'}`);
 
         if (isAutoSaveSessionEnabled) {
           saveIndividualMessage(null, respText, 'assistant');
@@ -4578,6 +4623,7 @@ def handler(event, context):
 
     window.addEventListener('DOMContentLoaded', () => {
       loadActiveRagDocuments();
+      updateRagIndicatorButton();
       initColumnResizers();
       selectQuantPrecision('int4');
     });

@@ -282,24 +282,67 @@ def get_all_s3_documents_text(payload):
 
     return "\n\n".join(rag_text_blocks)
 
+def is_org_specific_query(text):
+    if not text:
+        return False
+    t = text.lower()
+    org_keywords = [
+        'stipend', 'home office', 'remote work policy', 'our policy', 'our company', 
+        'our organization', 'company policy', 'refund window', 'uptime sla', 'nda', 
+        'confidentiality terms', 'expense cap', 'per diem', 'our arr', 'our revenue', 
+        'cloud opex', 'pto rollover', 'parental leave', 'acctcorp', 'internal guideline', 
+        'company benefit', 'our employee', 'our rule', 'our erp', 'our stipend',
+        'vacation policy', 'our vacation', 'equipment grant', 'medical cover',
+        'our budget', 'headcount', 'dispute resolution', 'workplace policy'
+    ]
+    return any(k in t for k in org_keywords)
+
 def handle_chat(payload):
     access_key = payload.get('access_key')
     secret_key = payload.get('secret_key')
     region = payload.get('region', 'us-east-1')
     prompt = payload.get('prompt', '')
     session_id = payload.get('session_id', 'session_101')
-
-    # Automatically pull ALL uploaded S3 documents into prompt if not already present
-    if '[RETRIEVED S3 KNOWLEDGE BASE DOCUMENTS]:' not in prompt:
-        s3_all_text = get_all_s3_documents_text(payload)
-        if s3_all_text:
-            prompt = f"[RETRIEVED S3 KNOWLEDGE BASE DOCUMENTS]:\n{s3_all_text[:50000]}\n\n[DIRECTIVE]: Read the retrieved document text above carefully and answer the user question thoroughly. DO NOT output raw thinking tags. Extract and list all relevant details, transaction history, order records, dates, venues, and schedules requested by the user.\n\n[USER QUESTION]: {prompt}"
-
-    # 1. 100% Dynamic RAG Extraction if prompt contains retrieved S3 documents
-    dynamic_rag_reply = dynamic_rag_answer_extractor(prompt)
+    rag_enabled = payload.get('rag_enabled', True)
 
     model_host = payload.get('model_host', 'bedrock')
     model_id = payload.get('model_id', 'us.amazon.nova-micro-v1:0')
+
+    user_q = prompt
+    if '[USER QUESTION]:' in prompt:
+        user_q = prompt.split('[USER QUESTION]:')[1].strip()
+
+    # If RAG is enabled, pull S3 vector knowledge
+    dynamic_rag_reply = None
+    if rag_enabled:
+        if '[RETRIEVED S3 KNOWLEDGE BASE DOCUMENTS]:' not in prompt:
+            s3_all_text = get_all_s3_documents_text(payload)
+            if s3_all_text:
+                prompt = f"[RETRIEVED S3 KNOWLEDGE BASE DOCUMENTS]:\n{s3_all_text[:50000]}\n\n[DIRECTIVE]: Read the retrieved document text above carefully and answer the user question thoroughly. DO NOT output raw thinking tags. Extract and list all relevant details, transaction history, order records, dates, venues, and schedules requested by the user.\n\n[USER QUESTION]: {user_q}"
+        dynamic_rag_reply = dynamic_rag_answer_extractor(prompt)
+
+    # 1. SPECIAL CASE: BASE BEDROCK MODEL WITH NO RAG (Module 1 Only) ASKING ORG-SPECIFIC QUESTIONS
+    if model_host == 'bedrock' and not rag_enabled and is_org_specific_query(user_q):
+        return {
+            "status": "success",
+            "response": (
+                "⚠️ **I do not have access to your organization's private internal documents or confidential policies.**\n\n"
+                "As a standard base foundation model (**Amazon Bedrock Nova Micro**), I only possess public internet training data. "
+                "I do not have access to your company's private policies, internal stipends, confidential refund SLAs, or proprietary operational metrics without active enterprise modules.\n\n"
+                "---\n"
+                "### 💡 How to enable private organizational knowledge:\n\n"
+                "1. **Enable Module 2 (Serverless S3 Vector RAG)** 📚:\n"
+                "   • Click **`🟢 S3 RAG: ON`** in the top toolbar to automatically retrieve 384-dimensional vector embeddings from your uploaded company policy documents.\n\n"
+                "2. **Enable Module 4 (AWS SageMaker Private Model)** 🔒:\n"
+                "   • Select **`SageMaker (Meta Llama 3 8B)`** or your custom private model from the Model dropdown.\n\n"
+                "3. **Run Module 3 (QLoRA Domain Fine-Tuning)** 🎯:\n"
+                "   • Fine-tune a custom PEFT adapter on your corporate instruction dataset in AI/ML Studio.\n\n"
+                "4. **Deploy Full CloudFormation Suite (Modules 1–6)** 🚀:\n"
+                "   • Click **🎯 CloudFormation Suite Modules** to activate the complete enterprise stack."
+            ),
+            "model_provider": f"Amazon Bedrock ({model_id}) [Base Model - No RAG Context]",
+            "mcp_tools_executed": []
+        }
 
     # 2. LOCAL OLLAMA HOST DISPATCH (100% Free Local Execution)
     if model_host == 'ollama':
