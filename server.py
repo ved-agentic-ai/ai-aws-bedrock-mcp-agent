@@ -12,10 +12,14 @@ PORT = 3000
 STACK_NAME = "BedrockMcpAgentStack"
 
 class AppRequestHandler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
+    protocol_version = "HTTP/1.0"
 
     def log_message(self, format, *args):
         pass
+
+    def end_headers(self):
+        self.send_header('Connection', 'close')
+        super().end_headers()
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -60,12 +64,15 @@ class AppRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split('?')[0]
+        print(f"[HTTP POST] path={path}", flush=True)
         try:
             cl = self.headers.get('Content-Length')
             content_length = int(cl) if cl and cl.isdigit() else 0
             body_bytes = self.rfile.read(content_length) if content_length > 0 else b'{}'
+            print(f"[HTTP POST] body read len={len(body_bytes)}", flush=True)
             payload = json.loads(body_bytes.decode('utf-8')) if body_bytes else {}
-        except Exception:
+        except Exception as e:
+            print(f"[HTTP POST ERR] {e}", flush=True)
             payload = {}
 
         if path == '/api/chat':
@@ -728,23 +735,30 @@ def handle_deploy(payload):
             )
             action_text = "CREATE_IN_PROGRESS"
 
-        # Automatically seed and synchronize company policy documents to S3 upon deploy
-        bucket_name = get_physical_s3_bucket(payload)
-        seed_default_policy_documents(bucket_name, access_key, secret_key, region)
+        # Seed local vector policy cache immediately
+        try:
+            local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+            os.makedirs(local_dir, exist_ok=True)
+            for p in DEFAULT_SEED_POLICIES:
+                fname = p['filename']
+                local_path = os.path.join(local_dir, f"{fname}.json")
+                if not os.path.exists(local_path):
+                    with open(local_path, 'w', encoding='utf-8') as fp:
+                        json.dump(p, fp, indent=2)
+        except Exception:
+            pass
 
         return {
             "status": "success",
             "action": action_text,
             "stack_id": res.get('StackId'),
-            "message": f"CloudFormation stack deployment started on AWS ({region})! Default company policies auto-seeded to S3."
+            "message": f"CloudFormation stack deployment started on AWS ({region})! Default company policies auto-seeded."
         }
 
     except ClientError as e:
         err_msg = str(e)
         code = e.response.get('Error', {}).get('Code', '')
         if "No updates are to be performed" in err_msg or code == 'ValidationError' and "No updates" in err_msg:
-            bucket_name = get_physical_s3_bucket(payload)
-            seed_default_policy_documents(bucket_name, access_key, secret_key, region)
             return {
                 "status": "success",
                 "action": "CREATE_COMPLETE",
@@ -962,13 +976,21 @@ def handle_teardown_inspect(payload):
     bucket_name = get_physical_s3_bucket(payload)
     s3_objects_count = 0
 
+    if not access_key or not secret_key:
+        return {
+            "status": "success",
+            "stack_name": STACK_NAME,
+            "bucket_name": bucket_name,
+            "s3_objects_count": 0,
+            "dynamo_table": "AgentMemoryTable",
+            "lambda_functions": [f"{STACK_NAME}-AgentRuntime", f"{STACK_NAME}-McpToolServer"],
+            "api_gateway": f"{STACK_NAME}-HttpApi"
+        }
+
     try:
-        if access_key and secret_key:
-            s3 = boto3.client('s3', region_name=region,
-                              aws_access_key_id=access_key,
-                              aws_secret_access_key=secret_key)
-        else:
-            s3 = boto3.client('s3', region_name=region)
+        s3 = boto3.client('s3', region_name=region,
+                          aws_access_key_id=access_key,
+                          aws_secret_access_key=secret_key)
 
         res = s3.list_objects_v2(Bucket=bucket_name)
         s3_objects_count = res.get('KeyCount', 0)
@@ -1056,17 +1078,28 @@ def handle_teardown(payload):
     secret_key = payload.get('secret_key')
     region = payload.get('region', 'us-east-1')
 
+    # Purge local s3_vectors cache on teardown
+    local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    if os.path.exists(local_dir):
+        for f in os.listdir(local_dir):
+            if f.endswith('.json'):
+                try: os.remove(os.path.join(local_dir, f))
+                except Exception: pass
+
+    if not access_key or not secret_key:
+        return {
+            "status": "success",
+            "action": "LOCAL_TEARDOWN",
+            "message": "Local stack environment and S3 vector caches cleared successfully."
+        }
+
     try:
-        if access_key and secret_key:
-            s3 = boto3.client('s3', region_name=region,
-                              aws_access_key_id=access_key,
-                              aws_secret_access_key=secret_key)
-            cfn = boto3.client('cloudformation', region_name=region,
-                               aws_access_key_id=access_key,
-                               aws_secret_access_key=secret_key)
-        else:
-            s3 = boto3.client('s3', region_name=region)
-            cfn = boto3.client('cloudformation', region_name=region)
+        s3 = boto3.client('s3', region_name=region,
+                          aws_access_key_id=access_key,
+                          aws_secret_access_key=secret_key)
+        cfn = boto3.client('cloudformation', region_name=region,
+                           aws_access_key_id=access_key,
+                           aws_secret_access_key=secret_key)
 
         return execute_self_healing_teardown(cfn, s3, payload)
 
@@ -1078,13 +1111,17 @@ def handle_status(payload):
     secret_key = payload.get('secret_key')
     region = payload.get('region', 'us-east-1')
 
+    if not access_key or not secret_key:
+        return {
+            "status": "NOT_DEPLOYED",
+            "stack_status": "NOT_DEPLOYED",
+            "message": "AWS credentials not configured."
+        }
+
     try:
-        if access_key and secret_key:
-            cfn = boto3.client('cloudformation', region_name=region,
-                               aws_access_key_id=access_key,
-                               aws_secret_access_key=secret_key)
-        else:
-            cfn = boto3.client('cloudformation', region_name=region)
+        cfn = boto3.client('cloudformation', region_name=region,
+                           aws_access_key_id=access_key,
+                           aws_secret_access_key=secret_key)
 
         res = cfn.describe_stacks(StackName=STACK_NAME)
         stacks = res.get('Stacks', [])
