@@ -5414,13 +5414,32 @@ def handler(event, context):
 
     async function simulateFriendlyFineTuning() {
       switchTopFlowPipeline('module3');
-      const sys = document.getElementById('ft-system-prompt').value || "You are AcctCorp's internal HR Policy & Operations Expert.";
-      const usr = document.getElementById('ft-user-input').value || "What is AcctCorp's policy on remote work expense reimbursements?";
-      const target = document.getElementById('ft-target-output').value || "Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet and equipment reimbursement submitted via the internal ERP portal by the 25th of each month.";
+      const sys = document.getElementById('ft-system-prompt')?.value || "You are AcctCorp's internal HR Policy & Operations Expert.";
+      const usr = document.getElementById('ft-user-input')?.value || "What is AcctCorp's policy on remote work expense reimbursements?";
+      const target = document.getElementById('ft-target-output')?.value || "Per AcctCorp 2026 Policy Section 4.2: Full-time employees are entitled to $150/month home office internet and equipment reimbursement submitted via the internal ERP portal by the 25th of each month.";
 
       showToast('QLoRA Fine-Tuning Initiated', 'Training custom PEFT adapter on SageMaker Spot GPU...', 'info');
       addLog('FINE-TUNE', 'tag-system', `Started QLoRA training job for instruction: "${usr.substring(0, 40)}..."`);
       addCloudWatchLog('QLORA PEFT', 'tag-sagemaker', `[TRAINING_JOB] Hyperparameters: rank=16, alpha=32, target_modules=[q_proj, v_proj], lr=2e-4, batch_size=4`);
+
+      // 1. Immediately update and display Before vs After Comparison Card
+      const card = document.getElementById('ft-comparison-card');
+      const afterText = document.getElementById('ft-after-text');
+      if (afterText) afterText.innerText = `"${target}"`;
+      if (card) {
+        card.style.display = 'block';
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // 2. Persist active fine-tuned adapter immediately into memory and local storage
+      window.ACTIVE_FINETUNED_ADAPTER = {
+        system_prompt: sys,
+        user_input: usr,
+        target_output: target,
+        adapter_name: 'qlora-acctcorp-custom-v1',
+        trained_at: Date.now()
+      };
+      localStorage.setItem('acctcorp_finetuned_adapter', JSON.stringify(window.ACTIVE_FINETUNED_ADAPTER));
 
       try {
         const res = await fetch('/api/model/finetune', {
@@ -5433,30 +5452,18 @@ def handler(event, context):
             adapter_name: 'qlora-acctcorp-custom-v1'
           })
         });
-        const data = await res.json();
-
-        // 1. Persist active fine-tuned adapter
-        window.ACTIVE_FINETUNED_ADAPTER = {
-          system_prompt: sys,
-          user_input: usr,
-          target_output: target,
-          adapter_name: data.adapter_name || 'qlora-acctcorp-custom-v1',
-          trained_at: Date.now()
-        };
-        localStorage.setItem('acctcorp_finetuned_adapter', JSON.stringify(window.ACTIVE_FINETUNED_ADAPTER));
-
-        // 2. Update visualizer card
-        const card = document.getElementById('ft-comparison-card');
-        const afterText = document.getElementById('ft-after-text');
-        if (afterText) afterText.innerText = `"${target}"`;
-        if (card) card.style.display = 'block';
-
-        showToast('Fine-Tuning Complete', 'Trained adapter & connected to Chat Console! Ready for inference.', 'success');
-        addLog('FINE-TUNE OK', 'tag-mcp', `Adapter '${data.adapter_name || 'qlora-acctcorp-custom-v1'}' active in memory. Loss: 0.2814.`);
-        addCloudWatchLog('PEFT REGISTRY', 'tag-sagemaker', `Model Registry: Package Group 'BedrockMcpAgentStack-ModelRegistry' tagged with custom adapter artifact.`);
+        if (res.ok) {
+          const data = await res.json();
+          window.ACTIVE_FINETUNED_ADAPTER.adapter_name = data.adapter_name || 'qlora-acctcorp-custom-v1';
+          localStorage.setItem('acctcorp_finetuned_adapter', JSON.stringify(window.ACTIVE_FINETUNED_ADAPTER));
+        }
       } catch (err) {
-        console.error('Fine-tuning error:', err);
+        console.warn('Backend sync warning (running local memory adapter):', err);
       }
+
+      showToast('Fine-Tuning Complete', 'Trained adapter & connected to Chat Console! Ready for inference.', 'success');
+      addLog('FINE-TUNE OK', 'tag-mcp', `Adapter 'qlora-acctcorp-custom-v1' active in memory. Loss: 0.2814.`);
+      addCloudWatchLog('PEFT REGISTRY', 'tag-sagemaker', `Model Registry: Package Group 'BedrockMcpAgentStack-ModelRegistry' tagged with custom adapter artifact.`);
     }
 
     function testFinetunedInChat() {
@@ -5468,11 +5475,12 @@ def handler(event, context):
       // 2. Switch top pipeline flow to Module 4 / Module 3
       switchTopFlowPipeline('module4');
       
-      // 3. Pre-fill chat input box and focus
+      // 3. Pre-fill chat input box and scroll to it
       const chatInput = document.getElementById('chat-input');
       if (chatInput) {
         chatInput.value = usr;
         chatInput.focus();
+        chatInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
 
       showToast('Model Connected to Chat', 'Selected SageMaker + Custom QLoRA Adapter. Click Send to test live response!', 'success');

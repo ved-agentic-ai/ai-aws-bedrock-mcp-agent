@@ -1,4 +1,5 @@
-from wsgiref.simple_server import make_server, WSGIRequestHandler
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import make_server, WSGIRequestHandler, WSGIServer
 import json
 import os
 import re
@@ -11,6 +12,10 @@ from botocore.exceptions import ClientError
 PORT = 3000
 STACK_NAME = "BedrockMcpAgentStack"
 
+class ThreadedWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
 GLOBAL_ACTIVE_ADAPTER = {
     "system_prompt": "You are AcctCorp's internal HR Policy & Operations Expert.",
     "user_input": "What is AcctCorp's policy on remote work expense reimbursements?",
@@ -21,7 +26,10 @@ GLOBAL_ACTIVE_ADAPTER = {
 
 class QuietHandler(WSGIRequestHandler):
     def log_message(self, format, *args):
-        pass
+        print(f"[REQ] {format % args}", flush=True)
+
+    def log_error(self, format, *args):
+        print(f"[ERR] {format % args}", flush=True)
 
 def app(environ, start_response):
     method = environ.get('REQUEST_METHOD', 'GET')
@@ -1606,6 +1614,6 @@ def handle_model_inference(payload):
 
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    with make_server('0.0.0.0', PORT, app, handler_class=QuietHandler) as httpd:
-        print(f"[SERVER_SUCCESS] WSGI Server running on 0.0.0.0:{PORT}", flush=True)
-        httpd.serve_forever()
+    httpd = make_server('0.0.0.0', PORT, app, server_class=ThreadedWSGIServer, handler_class=QuietHandler)
+    print(f"[SERVER_SUCCESS] High-Concurrency ThreadedWSGIServer running on 0.0.0.0:{PORT}", flush=True)
+    httpd.serve_forever()
