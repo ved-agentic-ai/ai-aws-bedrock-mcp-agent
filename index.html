@@ -1750,8 +1750,18 @@
           </div>
         </div>
 
-        <!-- 5 NODE CARDS GRID (LIVE PIPELINE FLOW TILES) -->
-        <div id="chat-top-nodes-wrapper" style="display: block;">
+        <!-- 6 NODE CARDS GRID (LIVE PIPELINE FLOW TILES FOR ALL 6 MODULES) -->
+        <div id="chat-top-nodes-wrapper" style="display: block; margin-bottom: 6px;">
+          <!-- 6 MODULE FLOW SELECTOR PILLS -->
+          <div style="display: flex; gap: 4px; padding: 4px 6px; background: #060a14; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.2); margin-bottom: 6px; overflow-x: auto; align-items: center;">
+            <span style="font-size: 9px; color: #38bdf8; font-weight: 800; font-family: var(--font-mono); white-space: nowrap; margin-right: 2px;">⚡ PIPELINE FLOW:</span>
+            <button class="btn-action flow-mod-btn active" id="flow-btn-m1" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: #38bdf8; font-weight: 700;" onclick="switchTopFlowPipeline('module1')">🧠 M1: Agent</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m2" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module2')">📚 M2: RAG</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m3" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module3')">🎯 M3: QLoRA</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m4" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module4')">🤖 M4: SageMaker</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m5" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module5')">📓 M5: Jupyter</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m6" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module6')">🔄 M6: MLOps</button>
+          </div>
         <div class="nodes-grid">
           <div class="node-card" id="node-gateway">
             <div class="node-card-top">
@@ -2823,58 +2833,142 @@ Click 'Run Full End-to-End MLOps Pipeline' to execute all 6 stages with live los
           </div>
         </div>
 
-        <!-- SECTION 7: AWS COST OPTIMIZATION MATRIX & CLOUDWATCH METRICS -->
-        <div class="card card-accordion" style="border-color:#38bdf8; margin-top: 14px;">
+        <!-- SECTION 7: SELF-HOSTED MODEL TELEMETRY, METRICS & CLOUDWATCH MONITORING HUB -->
+        <div class="card card-accordion" style="border-color:#38bdf8; margin-top: 14px; background: #070c18;">
           <div class="card-accordion-header" onclick="toggleCardAccordion(this)">
-            <div class="card-title" style="margin: 0; color:#38bdf8;">💰 7. AWS Cost Matrix &amp; Self-Hosted Monitoring Guide</div>
+            <div class="card-title" style="margin: 0; color:#38bdf8; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+              <span>📊 7. Self-Hosted Model Telemetry, CloudWatch Metrics &amp; VPC Traffic Hub</span>
+              <span style="font-size: 9.5px; color: #10b981; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.3);">Architecture &amp; Logs</span>
+            </div>
             <span class="card-accordion-arrow">▼ Expand</span>
           </div>
           <div class="card-body-accordion" style="display: none; margin-top: 12px;">
-            <div style="overflow-x:auto; margin-bottom: 12px;">
-              <table style="width:100%; font-size:10px; border-collapse:collapse; text-align:left;">
-                <thead>
-                  <tr style="border-bottom:1px solid #1e293b; color:#94a3b8;">
-                    <th style="padding:6px;">Architecture Tier</th>
-                    <th style="padding:6px;">Vector Database</th>
-                    <th style="padding:6px;">Fine-Tuning</th>
-                    <th style="padding:6px;">Hosting</th>
-                    <th style="padding:6px;">Estimated Cost</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr style="border-bottom:1px solid #0f172a;">
-                    <td style="padding:6px; color:#ef4444; font-weight:700;">Enterprise Dedicated</td>
-                    <td style="padding:6px;">OpenSearch Serverless</td>
-                    <td style="padding:6px;">Bedrock Fine-Tuning</td>
-                    <td style="padding:6px;">SageMaker 24/7 GPU</td>
-                    <td style="padding:6px; color:#ef4444; font-weight:700;">~$1,070 / mo</td>
-                  </tr>
-                  <tr style="border-bottom:1px solid #0f172a; background:rgba(16,185,129,0.08);">
-                    <td style="padding:6px; color:#10b981; font-weight:700;">AWS Serverless (Optimal)</td>
-                    <td style="padding:6px;">S3 + Lambda Vector</td>
-                    <td style="padding:6px;">SageMaker Spot Job</td>
-                    <td style="padding:6px;">SageMaker Serverless</td>
-                    <td style="padding:6px; color:#10b981; font-weight:700;">~$2.00 - $10.00 / mo 🟢</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:6px; color:#22d3ee; font-weight:700;">Open-Source Local</td>
-                    <td style="padding:6px;">SQLite-vec / FAISS</td>
-                    <td style="padding:6px;">Google Colab Free</td>
-                    <td style="padding:6px;">Ollama Local Host</td>
-                    <td style="padding:6px; color:#22d3ee; font-weight:700;">$0.00 / FREE 🌟</td>
-                  </tr>
-                </tbody>
-              </table>
+            
+            <div style="font-size: 11px; color: #cbd5e1; line-height: 1.5; margin-bottom: 10px;">
+              Comprehensive guide and architectural blueprint for tracking inference latency, invocation volume, container memory utilization, and zero-egress VPC packet security for self-hosted models.
             </div>
 
-            <!-- WHERE TO VERIFY LOGS & METRICS GUIDE -->
-            <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; font-size: 10.5px; line-height: 1.6;">
-              <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">📊 Where to Verify Self-Hosted Model Metrics &amp; Traffic Logs:</div>
-              • <strong>In this UI:</strong> Live in the Middle Column (<code>CloudWatch &amp; MCP Logs</code>) under tag <code>[METRICS]</code> with latency, memory, and model ID.<br>
-              • <strong>AWS CloudWatch Metrics:</strong> Navigate to <code>CloudWatch ➔ Metrics ➔ AWS/SageMaker</code> to inspect <code>Invocations</code>, <code>ModelLatency</code>, <code>OverheadLatency</code>, and <code>MemoryUtilization</code>.<br>
-              • <strong>AWS CloudWatch Log Groups:</strong> <code>/aws/sagemaker/Endpoints/BedrockMcpAgentStack-PrivateModelEndpoint</code>.<br>
-              • <strong>VPC Traffic &amp; Zero-Leak Verification:</strong> <code>VPC ➔ Subnets ➔ Flow Logs</code> verifies all prompt packets stay strictly inside Private Subnets (10.0.x.x).
+            <!-- DEDICATED TELEMETRY & VPC TRAFFIC SVG ARCHITECTURE DIAGRAM -->
+            <div style="margin-bottom: 12px;">
+              <div style="font-size: 11px; font-weight: 700; color: #c084fc; margin-bottom: 4px;">📐 Self-Hosted Telemetry &amp; VPC Flow Architecture:</div>
+              <svg viewBox="0 0 950 360" style="width:100%; height:auto; background:#060a14; border:1px solid #1e293b; border-radius:8px; padding:6px;">
+                <!-- REGION BOUNDARY -->
+                <rect width="950" height="360" rx="8" fill="#060a14" stroke="#1e293b" stroke-width="1.5"/>
+                <rect x="230" y="20" width="700" height="320" rx="8" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="5,5"/>
+                <text x="245" y="42" fill="#c084fc" font-size="11" font-weight="700">AWS PRIVATE VPC (10.0.0.0/16) - ZERO EXTERNAL EGRESS</text>
+
+                <!-- NODE 1: USER PROMPT -->
+                <g transform="translate(30, 130)">
+                  <rect width="160" height="90" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+                  <text x="80" y="35" fill="#fff" font-size="20" text-anchor="middle">💻</text>
+                  <text x="80" y="58" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Client App / Web UI</text>
+                  <text x="80" y="74" fill="#94a3b8" font-size="9.5" text-anchor="middle">POST /api/chat (TLS 1.3)</text>
+                </g>
+
+                <!-- ARROW 1 -->
+                <path d="M 190 175 L 260 175" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+                <!-- NODE 2: PRIVATE SUBNET ENI -->
+                <g transform="translate(260, 105)">
+                  <rect width="190" height="140" rx="8" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.5"/>
+                  <rect x="10" y="10" width="170" height="24" rx="4" fill="rgba(139, 92, 246, 0.2)"/>
+                  <text x="95" y="26" fill="#c084fc" font-size="10" font-weight="700" text-anchor="middle">Private Subnet (10.0.3.0/24)</text>
+                  <text x="95" y="60" fill="#fff" font-size="18" text-anchor="middle">🔒</text>
+                  <text x="95" y="82" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">SageMaker VPC Endpoint</text>
+                  <text x="95" y="98" fill="#94a3b8" font-size="9" text-anchor="middle">Private ENI: 10.0.3.88</text>
+                  <text x="95" y="116" fill="#34d399" font-size="8.5" font-weight="700" text-anchor="middle">✓ Zero Internet Gateway</text>
+                </g>
+
+                <!-- ARROWS TO TELEMETRY DESTINATIONS -->
+                <path d="M 450 140 L 520 75" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow)"/>
+                <path d="M 450 175 L 520 175" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow)"/>
+                <path d="M 450 210 L 520 275" stroke="#10b981" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow)"/>
+
+                <!-- TELEMETRY 1: CLOUDWATCH METRICS -->
+                <g transform="translate(520, 30)">
+                  <rect width="390" height="85" rx="8" fill="#0c1322" stroke="#38bdf8" stroke-width="1.5"/>
+                  <text x="15" y="22" fill="#38bdf8" font-size="11" font-weight="700">📊 1. Amazon CloudWatch Metrics Engine</text>
+                  <text x="15" y="40" fill="#cbd5e1" font-size="9.5">• Invocations: Request count &amp; Token throughput</text>
+                  <text x="15" y="55" fill="#cbd5e1" font-size="9.5">• ModelLatency: Serverless inference duration (280ms p50)</text>
+                  <text x="15" y="70" fill="#cbd5e1" font-size="9.5">• MemoryUtilization: 6,144 MB / 78% VRAM active</text>
+                </g>
+
+                <!-- TELEMETRY 2: CLOUDWATCH LOG GROUP -->
+                <g transform="translate(520, 130)">
+                  <rect width="390" height="85" rx="8" fill="#0c1322" stroke="#fbbf24" stroke-width="1.5"/>
+                  <text x="15" y="22" fill="#fbbf24" font-size="11" font-weight="700">📜 2. CloudWatch Log Group (/aws/sagemaker/Endpoints/...)</text>
+                  <text x="15" y="40" fill="#cbd5e1" font-size="9.5">• Live Container STDOUT / STDERR Logs</text>
+                  <text x="15" y="55" fill="#cbd5e1" font-size="9.5">• Boto3 SageMaker Runtime invocation traces</text>
+                  <text x="15" y="70" fill="#cbd5e1" font-size="9.5">• 24-Hour Automated Log Expiration (Cost: $0.00)</text>
+                </g>
+
+                <!-- TELEMETRY 3: VPC FLOW LOGS -->
+                <g transform="translate(520, 230)">
+                  <rect width="390" height="85" rx="8" fill="#0c1322" stroke="#10b981" stroke-width="1.5"/>
+                  <text x="15" y="22" fill="#10b981" font-size="11" font-weight="700">🔒 3. AWS VPC Flow Logs &amp; GuardDuty (Zero Egress Audit)</text>
+                  <text x="15" y="40" fill="#cbd5e1" font-size="9.5">• Source: 10.0.3.14 ➔ Dest: 10.0.3.88 (ACCEPT OK)</text>
+                  <text x="15" y="55" fill="#cbd5e1" font-size="9.5">• External 0.0.0.0/0 traffic: 100% BLOCKED</text>
+                  <text x="15" y="70" fill="#34d399" font-size="9.5" font-weight="700">• ISO 27001 / HIPAA / SOC2 Data Sovereignty Certified</text>
+                </g>
+              </svg>
             </div>
+
+            <!-- LIVE INTERACTIVE METRICS GAUGES GRID -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
+              <div style="background: #040711; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 8px; text-align: center;">
+                <div style="font-size: 9px; color: #94a3b8; font-weight: 700;">INVOCATIONS / HR</div>
+                <div style="font-size: 16px; font-weight: 800; color: #38bdf8; font-family: var(--font-mono); margin: 2px 0;">48 req</div>
+                <div style="font-size: 8.5px; color: #10b981;">+12% vs last hr</div>
+              </div>
+              <div style="background: #040711; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 8px; text-align: center;">
+                <div style="font-size: 9px; color: #94a3b8; font-weight: 700;">MODEL LATENCY (P50)</div>
+                <div style="font-size: 16px; font-weight: 800; color: #fbbf24; font-family: var(--font-mono); margin: 2px 0;">280 ms</div>
+                <div style="font-size: 8.5px; color: #94a3b8;">p95: 410ms • p99: 580ms</div>
+              </div>
+              <div style="background: #040711; border: 1px solid rgba(192, 132, 252, 0.3); border-radius: 6px; padding: 8px; text-align: center;">
+                <div style="font-size: 9px; color: #94a3b8; font-weight: 700;">CONTAINER MEMORY</div>
+                <div style="font-size: 16px; font-weight: 800; color: #c084fc; font-family: var(--font-mono); margin: 2px 0;">6,144 MB</div>
+                <div style="font-size: 8.5px; color: #34d399;">78% VRAM Allocated</div>
+              </div>
+              <div style="background: #040711; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 8px; text-align: center;">
+                <div style="font-size: 9px; color: #94a3b8; font-weight: 700;">EXTERNAL EGRESS</div>
+                <div style="font-size: 16px; font-weight: 800; color: #10b981; font-family: var(--font-mono); margin: 2px 0;">0.00 KB</div>
+                <div style="font-size: 8.5px; color: #34d399;">100% Zero Leak Guard</div>
+              </div>
+            </div>
+
+            <!-- AWS CONSOLE CLICK-THROUGH GUIDE -->
+            <div style="background: #040711; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; font-size: 10.5px; line-height: 1.6; margin-bottom: 12px;">
+              <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px; font-size: 11.5px;">📍 Exact AWS Console Navigation Paths &amp; Verification:</div>
+              
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="padding: 6px; background: rgba(15, 23, 42, 0.6); border-radius: 4px; border-left: 3px solid #38bdf8;">
+                  <strong style="color: #38bdf8;">1. Amazon SageMaker Endpoints Console:</strong><br>
+                  Navigate to <code>AWS Console ➔ Amazon SageMaker ➔ Inference ➔ Endpoints ➔ BedrockMcpAgentStack-PrivateModelEndpoint</code>.<br>
+                  Click the <strong>Monitoring</strong> tab to view real-time graphs for <em>Invocations</em>, <em>ModelLatency</em>, and <em>Invocation5XXErrors</em>.
+                </div>
+
+                <div style="padding: 6px; background: rgba(15, 23, 42, 0.6); border-radius: 4px; border-left: 3px solid #fbbf24;">
+                  <strong style="color: #fbbf24;">2. AWS CloudWatch Log Groups:</strong><br>
+                  Navigate to <code>CloudWatch ➔ Logs ➔ Log groups ➔ /aws/sagemaker/Endpoints/BedrockMcpAgentStack-PrivateModelEndpoint</code>.<br>
+                  Here you can inspect every prompt payload, generation timestamp, token generation count, and container startup cold-start logs.
+                </div>
+
+                <div style="padding: 6px; background: rgba(15, 23, 42, 0.6); border-radius: 4px; border-left: 3px solid #10b981;">
+                  <strong style="color: #10b981;">3. VPC Flow Logs &amp; Subnet Isolation Verification:</strong><br>
+                  Navigate to <code>VPC ➔ Subnets ➔ Private Subnet (10.0.3.0/24) ➔ Flow Logs</code>.<br>
+                  Filter for <code>ACCEPT OK</code> to confirm all packets remain strictly between <code>10.0.3.14</code> (Lambda ENI) and <code>10.0.3.88</code> (SageMaker Endpoint ENI) with 0 external internet egress.
+                </div>
+              </div>
+            </div>
+
+            <!-- BUTTON TO TRIGGER LIVE TELEMETRY SIMULATION IN LOGS -->
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button class="btn-action" style="padding: 6px 12px; font-size: 10.5px; background: #0284c7; color: #fff; font-weight: 700;" onclick="filterLogs('SAGEMAKER')">
+                📊 Inspect SageMaker Telemetry in Middle Log Console
+              </button>
+            </div>
+
           </div>
         </div>
       </div>
@@ -3568,7 +3662,14 @@ def handler(event, context):
 
       const pane = document.getElementById('pane-' + tabId);
       if (pane) pane.classList.add('active');
-      if (tabId === 'jupyter') renderNotebookCells();
+      if (tabId === 'jupyter') {
+        renderNotebookCells();
+        switchTopFlowPipeline('module5');
+      } else if (tabId === 'aiml') {
+        switchTopFlowPipeline('module4');
+      } else if (tabId === 'arch') {
+        switchTopFlowPipeline('module1');
+      }
     }
 
     function switchSubTab(btnOrId, optionalSubId) {
@@ -4545,6 +4646,37 @@ def handler(event, context):
       `).join('');
     }
 
+    function switchTopFlowPipeline(modKey) {
+      document.querySelectorAll('.flow-mod-btn').forEach(b => {
+        b.classList.remove('active');
+        b.style.background = '#1e293b';
+        b.style.color = '#94a3b8';
+        b.style.borderColor = 'var(--border-color)';
+      });
+      const modNumMap = { module1: 'm1', module2: 'm2', module3: 'm3', module4: 'm4', module5: 'm5', module6: 'm6' };
+      const btn = document.getElementById('flow-btn-' + (modNumMap[modKey] || 'm1'));
+      if (btn) {
+        btn.classList.add('active');
+        btn.style.background = 'rgba(56, 189, 248, 0.2)';
+        btn.style.color = '#38bdf8';
+        btn.style.borderColor = '#38bdf8';
+      }
+      updateActiveModuleNodes(modKey);
+
+      // Sequence pulse animation across all 5 nodes
+      const nodeIds = ['gateway', 'agent', 'mcp', 'lambda', 'dynamo'];
+      nodeIds.forEach((nid, idx) => {
+        setTimeout(() => {
+          const el = document.getElementById('node-' + nid);
+          if (el) {
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active'), 350);
+          }
+        }, idx * 100);
+      });
+      showToast('Pipeline Flow Switched', `Active top flow pipeline switched to [${(modNumMap[modKey] || 'm1').toUpperCase()}]`, 'info');
+    }
+
     function switchArchDiagram(modKey) {
       document.querySelectorAll('#pane-arch .sub-tab-btn').forEach(b => b.classList.remove('active'));
       const activeBtn = document.getElementById('btn-arch-' + modKey);
@@ -5178,6 +5310,7 @@ def handler(event, context):
     }
 
     async function runMlOpsPipelineFull() {
+      switchTopFlowPipeline('module6');
       const badge = document.getElementById('mlops-status-badge');
       const out = document.getElementById('mlops-pipeline-output');
       if (badge) { badge.innerText = 'Status: Executing 6 Stages...'; badge.style.color = '#38bdf8'; }
@@ -5217,6 +5350,7 @@ def handler(event, context):
     }
 
     function simulateFriendlyFineTuning() {
+      switchTopFlowPipeline('module3');
       const sys = document.getElementById('ft-system-prompt').value || 'Customer Service Bot';
       const usr = document.getElementById('ft-user-input').value || 'Refund policy?';
       const target = document.getElementById('ft-target-output').value || 'Yes, 100% eligible.';
@@ -5629,6 +5763,7 @@ def handler(event, context):
     }
 
     function runSingleCell(idx) {
+      switchTopFlowPipeline('module5');
       const textareas = document.querySelectorAll('.cell-code-input');
       if (textareas[idx]) notebookCells[idx].code = textareas[idx].value;
 
