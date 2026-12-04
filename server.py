@@ -5,7 +5,11 @@ import os
 import re
 import time
 import base64
+import hashlib
+import hmac
 import io
+import secrets
+from urllib.parse import parse_qs
 import boto3
 from botocore.exceptions import ClientError
 
@@ -16,6 +20,203 @@ def get_local_s3_vectors_dir():
     """Return writable local cache directory for S3 vectors (/tmp on Vercel)."""
     base_dir = "/tmp" if os.environ.get("VERCEL") else os.path.dirname(os.path.abspath(__file__))
     return os.path.join(base_dir, "s3_vectors")
+
+def _get_fde_auth_file():
+    """Return writable path for FDE password hash store (/tmp on Vercel)."""
+    base_dir = "/tmp" if os.environ.get("VERCEL") else os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_dir, ".fde_auth.json")
+
+def _hash_fde_password(password, salt):
+    """Derive PBKDF2-HMAC-SHA256 hex digest for the FDE access password."""
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100000)
+    return dk.hex()
+
+def _read_fde_auth_from_blob():
+    """Read persisted FDE auth config from Private Vercel Blob if configured."""
+    if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        return None
+    try:
+        from vercel.blob import sync as vblob
+        listing = vblob.query_blobs(prefix="fde_auth/config.json")
+        blobs = getattr(listing, "blobs", None) or []
+        if not blobs:
+            return None
+        target_url = blobs[0].url
+        try:
+            res = vblob.get_blob(target_url, access="private", use_cache=False)
+        except TypeError:
+            res = vblob.get_blob(target_url, access="private")
+        body = getattr(res, "body", None)
+        if body:
+            data = json.loads(body.decode("utf-8"))
+            if data.get("password_hash") and data.get("salt"):
+                return data
+    except Exception as blob_err:
+        print(f"[FDE_BLOB_READ_WARN] {blob_err}", flush=True)
+    return None
+
+def _write_fde_auth_to_blob(auth_record):
+    """Persist updated FDE auth config to Private Vercel Blob if configured."""
+    if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        return False
+    try:
+        from vercel.blob import sync as vblob
+        payload_bytes = json.dumps(auth_record, indent=2).encode("utf-8")
+        vblob.put_blob(
+            "fde_auth/config.json",
+            payload_bytes,
+            access="private",
+            content_type="application/json",
+            allow_overwrite=True,
+            add_random_suffix=False
+        )
+        return True
+    except Exception as blob_err:
+        print(f"[FDE_BLOB_WRITE_WARN] {blob_err}", flush=True)
+        return False
+
+def _load_fde_auth_state():
+    """Load active FDE auth state from Private Blob, local file, or env var."""
+    blob_data = _read_fde_auth_from_blob()
+    if blob_data:
+        return {
+            "mode": "file",
+            "source": "vercel_blob",
+            "password_hash": blob_data["password_hash"],
+            "salt": blob_data["salt"],
+            "version": str(blob_data.get("version", "1")),
+            "updated_at": blob_data.get("updated_at")
+        }
+    auth_file = _get_fde_auth_file()
+    if os.path.exists(auth_file):
+        try:
+            with open(auth_file, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+                if data.get("password_hash") and data.get("salt"):
+                    return {
+                        "mode": "file",
+                        "source": "local_file",
+                        "password_hash": data["password_hash"],
+                        "salt": data["salt"],
+                        "version": str(data.get("version", "1")),
+                        "updated_at": data.get("updated_at")
+                    }
+        except Exception:
+            pass
+    env_pw = os.environ.get("FDE_ACCESS_PASSWORD", "AwsFde@2026")
+    version_tag = hashlib.sha256(env_pw.encode("utf-8")).hexdigest()[:12]
+    return {
+        "mode": "env",
+        "source": "vercel_env" if os.environ.get("FDE_ACCESS_PASSWORD") else "default",
+        "plain_ref": env_pw,
+        "version": f"env-{version_tag}"
+    }
+
+def _verify_fde_password(candidate):
+    """Constant-time verification of a password candidate against active FDE auth state."""
+    if not isinstance(candidate, str) or not candidate:
+        return False
+    state = _load_fde_auth_state()
+    if state["mode"] == "file":
+        calc = _hash_fde_password(candidate, state["salt"])
+        return hmac.compare_digest(calc, state["password_hash"])
+    return hmac.compare_digest(candidate, state["plain_ref"])
+
+def _get_fde_signing_key():
+    """Return HMAC signing key for FDE session tokens."""
+    secret = os.environ.get("FDE_AUTH_SECRET")
+    if secret:
+        return secret.encode("utf-8")
+    fallback = os.environ.get("FDE_ACCESS_PASSWORD", "AwsFde@2026") + "::fde-local-hmac-key"
+    return hashlib.sha256(fallback.encode("utf-8")).digest()
+
+def _issue_fde_token(ttl_seconds=43200):
+    """Issue a signed HMAC token bound to the current password version."""
+    state = _load_fde_auth_state()
+    exp = int(time.time()) + ttl_seconds
+    ver = state["version"]
+    msg = f"{exp}.{ver}".encode("utf-8")
+    sig = hmac.new(_get_fde_signing_key(), msg, hashlib.sha256).hexdigest()
+    return f"{exp}.{ver}.{sig}"
+
+def _verify_fde_token(token):
+    """Verify HMAC signature, expiry, and current password version of an FDE token."""
+    if not token or not isinstance(token, str):
+        return False
+    parts = token.strip().split(".")
+    if len(parts) != 3:
+        return False
+    exp_str, ver, sig = parts
+    try:
+        exp = int(exp_str)
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    state = _load_fde_auth_state()
+    if not hmac.compare_digest(ver, state["version"]):
+        return False
+    msg = f"{exp_str}.{ver}".encode("utf-8")
+    expected_sig = hmac.new(_get_fde_signing_key(), msg, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected_sig)
+
+def handle_fde_status(payload, token=""):
+    tok = token or payload.get("token", "")
+    state = _load_fde_auth_state()
+    return {
+        "status": "success",
+        "unlocked": _verify_fde_token(tok),
+        "password_source": state.get("source", "default"),
+        "blob_persistent": bool(os.environ.get("BLOB_READ_WRITE_TOKEN")),
+        "is_vercel": bool(os.environ.get("VERCEL"))
+    }
+
+def handle_fde_unlock(payload):
+    password = payload.get("password", "")
+    if not _verify_fde_password(password):
+        return {"status": "error", "message": "Invalid password. Access to AWS FDE section denied."}
+    token = _issue_fde_token()
+    return {
+        "status": "success",
+        "token": token,
+        "expires_in": 43200,
+        "message": "AWS FDE section unlocked successfully."
+    }
+
+def handle_fde_change_password(payload):
+    current_pw = payload.get("current_password", "")
+    new_pw = payload.get("new_password", "")
+    if not _verify_fde_password(current_pw):
+        return {"status": "error", "message": "Current password is incorrect."}
+    if not isinstance(new_pw, str) or len(new_pw.strip()) < 4:
+        return {"status": "error", "message": "New password must be at least 4 characters long."}
+
+    salt = secrets.token_hex(16)
+    pw_hash = _hash_fde_password(new_pw, salt)
+    version = secrets.token_hex(6)
+    auth_record = {
+        "salt": salt,
+        "password_hash": pw_hash,
+        "version": version,
+        "updated_at": int(time.time())
+    }
+    blob_saved = _write_fde_auth_to_blob(auth_record)
+    auth_file = _get_fde_auth_file()
+    try:
+        with open(auth_file, "w", encoding="utf-8") as fp:
+            json.dump(auth_record, fp, indent=2)
+    except Exception as err:
+        if not blob_saved:
+            return {"status": "error", "message": f"Failed to persist password update: {err}"}
+
+    new_token = _issue_fde_token()
+    return {
+        "status": "success",
+        "token": new_token,
+        "persisted_to": "vercel_blob" if blob_saved else "local_file",
+        "is_vercel": bool(os.environ.get("VERCEL")),
+        "message": "AWS FDE password updated globally! Previous sessions using the old password are now invalidated." if blob_saved else "AWS FDE password updated! Previous sessions using the old password are now invalidated."
+    }
 
 class ThreadedWSGIServer(ThreadingMixIn, WSGIServer):
     daemon_threads = True
@@ -44,7 +245,7 @@ def app(environ, start_response):
         start_response('200 OK', [
             ('Access-Control-Allow-Origin', '*'),
             ('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'),
-            ('Access-Control-Allow-Headers', 'Content-Type'),
+            ('Access-Control-Allow-Headers', 'Content-Type, X-FDE-Token'),
             ('Content-Length', '0')
         ])
         return [b'']
@@ -71,6 +272,29 @@ def app(environ, start_response):
                 ('Access-Control-Allow-Origin', '*')
             ])
             return [body]
+        elif path == '/api/fde/page':
+            qs = parse_qs(environ.get('QUERY_STRING', ''))
+            token = environ.get('HTTP_X_FDE_TOKEN') or (qs.get('token', [''])[0])
+            if not _verify_fde_token(token):
+                err_body = json.dumps({"status": "error", "message": "Unauthorized: Valid FDE password unlock token required."}).encode('utf-8')
+                start_response('401 Unauthorized', [
+                    ('Content-Type', 'application/json; charset=utf-8'),
+                    ('Content-Length', str(len(err_body))),
+                    ('Cache-Control', 'no-store'),
+                    ('Access-Control-Allow-Origin', '*')
+                ])
+                return [err_body]
+            dir_path = os.path.dirname(os.path.abspath(__file__))
+            fde_path = os.path.join(dir_path, 'api', '_protected', 'aws_fde.html')
+            with open(fde_path, 'rb') as f:
+                content = f.read()
+            start_response('200 OK', [
+                ('Content-Type', 'text/html; charset=utf-8'),
+                ('Content-Length', str(len(content))),
+                ('Cache-Control', 'no-cache, no-store, must-revalidate'),
+                ('Access-Control-Allow-Origin', '*')
+            ])
+            return [content]
         else:
             start_response('404 Not Found', [('Content-Type', 'text/plain'), ('Access-Control-Allow-Origin', '*')])
             return [b'Not Found']
@@ -110,6 +334,12 @@ def app(environ, start_response):
             res_data = handle_model_finetune(payload)
         elif path == '/api/model/inference':
             res_data = handle_model_inference(payload)
+        elif path == '/api/fde/status':
+            res_data = handle_fde_status(payload, environ.get('HTTP_X_FDE_TOKEN', ''))
+        elif path == '/api/fde/unlock':
+            res_data = handle_fde_unlock(payload)
+        elif path == '/api/fde/change-password':
+            res_data = handle_fde_change_password(payload)
         else:
             res_data = {"error": "Not Found"}
 

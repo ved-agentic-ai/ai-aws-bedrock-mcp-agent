@@ -13,3 +13,4 @@ ENV/
 Thumbs.db
 *.log
 scratch/
+.fde_auth.json

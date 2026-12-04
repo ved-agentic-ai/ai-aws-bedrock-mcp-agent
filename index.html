@@ -1590,10 +1590,11 @@
         <span class="mod-badge active" id="badge-m4" style="background: rgba(236, 72, 153, 0.15); border: 1px solid #ec4899; color: #ec4899; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🤖 Module 4: SageMaker (ACTIVE)</span>
         <span class="mod-badge active" id="badge-m5" style="background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #f59e0b; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">📓 Module 5: Jupyter (ACTIVE)</span>
         <span class="mod-badge active" id="badge-m6" style="background: rgba(6, 182, 212, 0.15); border: 1px solid #06b6d4; color: #06b6d4; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🔄 Module 6: MLOps (ACTIVE)</span>
+        <span class="mod-badge active" id="badge-m7" onclick="openAwsFdeSection()" title="Click to open Password-Protected AWS FDE Hub" style="cursor: pointer; background: rgba(249, 115, 22, 0.15); border: 1px solid #f97316; color: #fb923c; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700;">🔒 Module 7: AWS FDE (ACTIVE)</span>
       </div>
     </div>
     <div style="font-size: 10px; color: #94a3b8; font-family: var(--font-mono);" id="active-modules-summary-text">
-      CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (6/6 Modules Active - FULL ENTERPRISE SUITE DEPLOYED)
+      CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (7/7 Modules Active - FULL ENTERPRISE SUITE DEPLOYED)
     </div>
   </div>
 
@@ -1795,6 +1796,7 @@
             <button class="btn-action flow-mod-btn" id="flow-btn-m4" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module4')">🤖 M4: SageMaker</button>
             <button class="btn-action flow-mod-btn" id="flow-btn-m5" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module5')">📓 M5: Jupyter</button>
             <button class="btn-action flow-mod-btn" id="flow-btn-m6" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8;" onclick="switchTopFlowPipeline('module6')">🔄 M6: MLOps</button>
+            <button class="btn-action flow-mod-btn" id="flow-btn-m7" style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #fb923c;" onclick="switchTopFlowPipeline('module7')">🔒 M7: AWS FDE</button>
           </div>
         <div class="nodes-grid">
           <div class="node-card" id="node-gateway">
@@ -2088,6 +2090,7 @@
         <button class="tab-btn" onclick="switchTab(this, 'jupyter')">📓 Jupyter Lab</button>
         <button class="tab-btn" onclick="switchTab(this, 'concepts')">💡 Concepts</button>
         <button class="tab-btn" onclick="switchTab(this, 'code')">💻 Code</button>
+        <button class="tab-btn" id="tab-btn-fde" onclick="switchTab(this, 'fde')" style="color: #fb923c;">🔒 AWS FDE</button>
       </div>
 
       <!-- TAB 1: ARCHITECTURE SVG DIAGRAM -->
@@ -3551,6 +3554,64 @@ def handler(event, context):
       </div>
     </div>
 
+      <!-- TAB 6: PASSWORD-PROTECTED AWS FDE HUB SECTION (MODULE 7) -->
+      <div class="tab-pane" id="pane-fde" style="padding: 0; overflow: hidden;">
+        <!-- Control Strip -->
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #090e1a; border-bottom: 1px solid var(--border-color); gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 12px; font-weight: 800; color: #fb923c; font-family: var(--font-heading);">🎓 AWS FDE Hub (Module 7)</span>
+            <span id="fde-lock-badge" style="font-size: 9.5px; font-weight: 700; font-family: var(--font-mono); padding: 2px 8px; border-radius: 10px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171;">🔒 LOCKED</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button class="btn-action" style="padding: 4px 9px; font-size: 10px; background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.4); color: #fb923c;" onclick="openFdePasswordModal()">🔑 Change Password</button>
+            <button class="btn-action" id="btn-fde-lock" style="display: none; padding: 4px 9px; font-size: 10px; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #f87171;" onclick="lockAwsFdeSection()">🔒 Lock</button>
+            <button class="btn-action" style="padding: 4px 9px; font-size: 10px;" onclick="maximizeCol('inspector')">⛶ Fullscreen</button>
+          </div>
+        </div>
+
+        <!-- Module Disabled Notice (shown only if Module 7 is turned OFF in CloudFormation Suite) -->
+        <div id="fde-disabled-notice" style="display: none; flex: 1; align-items: center; justify-content: center; padding: 28px; background: #060a14;">
+          <div style="max-width: 420px; width: 100%; background: #0d1322; border: 1px solid #334155; border-radius: 14px; padding: 24px; text-align: center;">
+            <div style="font-size: 28px; margin-bottom: 10px;">⚠️</div>
+            <h3 style="font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 8px;">Module 7 (AWS FDE) is Disabled</h3>
+            <p style="font-size: 11.5px; color: #94a3b8; line-height: 1.5; margin-bottom: 16px;">
+              This module is currently turned OFF in the CloudFormation Suite Modules selector. Enable <strong>Module 7: AWS FDE</strong> to access the protected page.
+            </p>
+            <button class="btn-action btn-deploy" style="margin: 0 auto;" onclick="openSuiteModal()">🎯 Open CloudFormation Suite</button>
+          </div>
+        </div>
+
+        <!-- Password Gate Screen -->
+        <div id="fde-lock-screen" style="display: flex; flex: 1; align-items: center; justify-content: center; padding: 28px; background: radial-gradient(circle at top, rgba(249, 115, 22, 0.08), #050711 65%); overflow-y: auto;">
+          <div style="max-width: 420px; width: 100%; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(249, 115, 22, 0.35); border-radius: 16px; padding: 26px; box-shadow: 0 20px 45px rgba(0,0,0,0.6);">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+              <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(249, 115, 22, 0.15); border: 1px solid rgba(249, 115, 22, 0.4); display: flex; align-items: center; justify-content: center; font-size: 18px;">🔐</div>
+              <div>
+                <h3 style="font-size: 15px; font-weight: 800; color: #f8fafc; font-family: var(--font-heading);">Protected Section: AWS FDE</h3>
+                <div style="font-size: 10.5px; color: #fb923c; font-weight: 600;">SimuLearn DIYs (1-7) &amp; Micro-Credentials</div>
+              </div>
+            </div>
+            <p style="font-size: 11.5px; color: #94a3b8; line-height: 1.55; margin-bottom: 16px;">
+              Ye section password-protected hai. Sirf wahi users jinke paas valid access password hai is page ko dekh sakte hain.
+            </p>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" for="fde-unlock-input">Access Password</label>
+              <input type="password" class="form-input" id="fde-unlock-input" placeholder="Enter AWS FDE password..." onkeydown="if(event.key==='Enter') unlockAwsFdeSection()">
+            </div>
+            <div id="fde-unlock-error" style="display: none; font-size: 11px; color: #f87171; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;"></div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="btn-action btn-deploy" id="btn-fde-unlock" style="flex: 1; justify-content: center; background: linear-gradient(135deg, #ea580c, #c2410c);" onclick="unlockAwsFdeSection()">🔓 Unlock AWS FDE Page</button>
+              <button class="btn-action" style="padding: 8px 10px; font-size: 11px;" title="Change Access Password" onclick="openFdePasswordModal()">🔑 Change</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unlocked Iframe View -->
+        <div id="fde-content-container" style="display: none; flex: 1; height: calc(100% - 44px); min-height: 0; background: #090d16;">
+          <iframe id="aws-fde-iframe" title="AWS FDE Learning Hub" style="width: 100%; height: 100%; border: none; background: #090d16;"></iframe>
+        </div>
+      </div>
+
   </div>
 
   <!-- AWS CREDENTIALS MODAL -->
@@ -3724,6 +3785,9 @@ def handler(event, context):
         switchTopFlowPipeline('module4');
       } else if (tabId === 'arch') {
         switchTopFlowPipeline('module1');
+      } else if (tabId === 'fde') {
+        switchTopFlowPipeline('module7');
+        checkAndRenderAwsFdeState();
       }
     }
 
@@ -4724,6 +4788,13 @@ def handler(event, context):
         { icon: '🎯', title: 'Spot Retraining', sub: 'Automated QLoRA Training', badge: 'LOSS 0.28', id: 'mcp' },
         { icon: '🏷️', title: 'Model Registry', sub: 'Package Group Versioning', badge: 'REGISTERED', id: 'lambda' },
         { icon: '🚀', title: 'Auto-Deploy', sub: 'Serverless Endpoint Update', badge: 'DEPLOYED', id: 'dynamo' }
+      ],
+      module7: [
+        { icon: '🔐', title: 'Password Gate', sub: 'HMAC Token Verification', badge: 'PROTECTED', id: 'gateway' },
+        { icon: '🎓', title: 'AWS FDE Hub', sub: 'SimuLearn DIYs (1-7)', badge: 'LOADED', id: 'agent' },
+        { icon: '🏆', title: 'Micro-Credentials', sub: 'Demonstrated Exam Guides', badge: 'ACTIVE', id: 'mcp' },
+        { icon: '🗺️', title: 'Live SVG Lab', sub: 'Interactive Architecture', badge: 'READY', id: 'lambda' },
+        { icon: '🔑', title: 'Blob Auth Store', sub: 'Dynamic Password Reset', badge: 'SYNCED', id: 'dynamo' }
       ]
     };
 
@@ -4753,7 +4824,7 @@ def handler(event, context):
         b.style.color = '#94a3b8';
         b.style.borderColor = 'var(--border-color)';
       });
-      const modNumMap = { module1: 'm1', module2: 'm2', module3: 'm3', module4: 'm4', module5: 'm5', module6: 'm6' };
+      const modNumMap = { module1: 'm1', module2: 'm2', module3: 'm3', module4: 'm4', module5: 'm5', module6: 'm6', module7: 'm7' };
       const btn = document.getElementById('flow-btn-' + (modNumMap[modKey] || 'm1'));
       if (btn) {
         btn.classList.add('active');
@@ -4950,10 +5021,11 @@ def handler(event, context):
 
     function initModuleStatesFromStorage() {
       const saved = localStorage.getItem('DEPLOYED_MODULES');
-      let modFlags = { agent: true, rag: true, finetune: true, sagemaker: true, jupyter: true, mlops: true };
+      let modFlags = { agent: true, rag: true, finetune: true, sagemaker: true, jupyter: true, mlops: true, fde: true };
       if (saved) {
         try {
-          modFlags = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          modFlags = { ...modFlags, ...parsed };
         } catch (e) {}
       } else {
         localStorage.setItem('DEPLOYED_MODULES', JSON.stringify(modFlags));
@@ -5759,6 +5831,7 @@ def handler(event, context):
       const b4 = document.getElementById('badge-m4');
       const b5 = document.getElementById('badge-m5');
       const b6 = document.getElementById('badge-m6');
+      const b7 = document.getElementById('badge-m7');
       const sumEl = document.getElementById('active-modules-summary-text');
 
       const setBadge = (el, active, label, activeColor, bg) => {
@@ -5782,21 +5855,40 @@ def handler(event, context):
         }
       };
 
-      setBadge(b1, modFlags.agent ?? true, '🧠 Module 1: Core', '#38bdf8', 'rgba(56, 189, 248, 0.15)');
-      setBadge(b2, modFlags.rag ?? true, '📚 Module 2: RAG', '#10b981', 'rgba(16, 185, 129, 0.15)');
-      setBadge(b3, modFlags.finetune ?? true, '🎯 Module 3: Fine-Tuning', '#c084fc', 'rgba(192, 132, 252, 0.15)');
-      setBadge(b4, modFlags.sagemaker ?? true, '🤖 Module 4: SageMaker', '#ec4899', 'rgba(236, 72, 153, 0.15)');
-      setBadge(b5, modFlags.jupyter ?? true, '📓 Module 5: Jupyter', '#f59e0b', 'rgba(245, 158, 11, 0.15)');
-      setBadge(b6, modFlags.mlops ?? true, '🔄 Module 6: MLOps', '#06b6d4', 'rgba(6, 182, 212, 0.15)');
+      const normalized = {
+        agent: modFlags.agent ?? true,
+        rag: modFlags.rag ?? true,
+        finetune: modFlags.finetune ?? true,
+        sagemaker: modFlags.sagemaker ?? true,
+        jupyter: modFlags.jupyter ?? true,
+        mlops: modFlags.mlops ?? true,
+        fde: modFlags.fde ?? true
+      };
 
-      const activeCount = Object.values(modFlags).filter(Boolean).length;
+      setBadge(b1, normalized.agent, '🧠 Module 1: Core', '#38bdf8', 'rgba(56, 189, 248, 0.15)');
+      setBadge(b2, normalized.rag, '📚 Module 2: RAG', '#10b981', 'rgba(16, 185, 129, 0.15)');
+      setBadge(b3, normalized.finetune, '🎯 Module 3: Fine-Tuning', '#c084fc', 'rgba(192, 132, 252, 0.15)');
+      setBadge(b4, normalized.sagemaker, '🤖 Module 4: SageMaker', '#ec4899', 'rgba(236, 72, 153, 0.15)');
+      setBadge(b5, normalized.jupyter, '📓 Module 5: Jupyter', '#f59e0b', 'rgba(245, 158, 11, 0.15)');
+      setBadge(b6, normalized.mlops, '🔄 Module 6: MLOps', '#06b6d4', 'rgba(6, 182, 212, 0.15)');
+      setBadge(b7, normalized.fde, '🔒 Module 7: AWS FDE', '#fb923c', 'rgba(249, 115, 22, 0.15)');
+
+      const activeCount = Object.values(normalized).filter(Boolean).length;
       if (sumEl) {
-        const suiteText = activeCount === 6 ? ' - FULL ENTERPRISE SUITE DEPLOYED' : '';
-        sumEl.innerHTML = `CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (${activeCount}/6 Modules Active${suiteText})`;
+        const suiteText = activeCount === 7 ? ' - FULL ENTERPRISE SUITE DEPLOYED' : '';
+        sumEl.innerHTML = `CloudFormation Stack Status: <span style="color: #10b981; font-weight: 700;">CREATE_COMPLETE</span> (${activeCount}/7 Modules Active${suiteText})`;
       }
 
+      // Sync Suite checkboxes and FDE section state
+      const cbMap = { 'mod-agent': normalized.agent, 'mod-rag': normalized.rag, 'mod-finetune': normalized.finetune, 'mod-sagemaker': normalized.sagemaker, 'mod-jupyter': normalized.jupyter, 'mod-mlops': normalized.mlops, 'mod-fde': normalized.fde };
+      Object.entries(cbMap).forEach(([id, val]) => {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = val;
+      });
+      window.AWS_FDE_MODULE_ENABLED = normalized.fde;
+
       try {
-        localStorage.setItem('DEPLOYED_MODULES', JSON.stringify(modFlags));
+        localStorage.setItem('DEPLOYED_MODULES', JSON.stringify(normalized));
       } catch (e) {}
     }
 
@@ -5819,8 +5911,9 @@ def handler(event, context):
       const mSage = document.getElementById('mod-sagemaker')?.checked ?? false;
       const mJup = document.getElementById('mod-jupyter')?.checked ?? false;
       const mMlOps = document.getElementById('mod-mlops')?.checked ?? false;
+      const mFde = document.getElementById('mod-fde')?.checked ?? true;
 
-      updateRunningModulesUI({ agent: mAgent, rag: mRag, finetune: mFine, sagemaker: mSage, jupyter: mJup, mlops: mMlOps });
+      updateRunningModulesUI({ agent: mAgent, rag: mRag, finetune: mFine, sagemaker: mSage, jupyter: mJup, mlops: mMlOps, fde: mFde });
 
       const activeMods = [];
       if (mAgent) activeMods.push('Module 1: Bedrock Agentic Core');
@@ -5829,18 +5922,21 @@ def handler(event, context):
       if (mSage) activeMods.push('Module 4: SageMaker Serverless Inference');
       if (mJup) activeMods.push('Module 5: Jupyter Lab Notebooks');
       if (mMlOps) activeMods.push('Module 6: Enterprise MLOps Pipeline');
+      if (mFde) activeMods.push('Module 7: Protected AWS FDE Learning Hub');
 
       const count = activeMods.length;
       const btn = document.getElementById('btn-main-deploy');
-      if (btn) btn.innerText = `🚀 Deploy Suite (${count}/6 Modules)`;
+      if (btn) btn.innerText = `🚀 Deploy Suite (${count}/7 Modules)`;
 
       const stackLabel = document.getElementById('cf-active-stack-label');
       if (stackLabel) stackLabel.innerText = `BedrockMcpAgentStack (${count} Modules Active)`;
 
       showToast('Suite Deployment Triggered', `Deploying ${count} CloudFormation module stacks via Boto3 SDK...`, 'info');
-      addLog('DEPLOY SUITE', 'tag-gateway', `CloudFormation Suite deploy started. Active (${count}/6): ${activeMods.join(', ')}`);
+      addLog('DEPLOY SUITE', 'tag-gateway', `CloudFormation Suite deploy started. Active (${count}/7): ${activeMods.join(', ')}`);
 
-      if (mMlOps) switchArchDiagram('m6');
+      if (mFde && document.getElementById('pane-fde')?.classList.contains('active')) {
+        checkAndRenderAwsFdeState();
+      } else if (mMlOps) switchArchDiagram('m6');
       else if (mJup) switchArchDiagram('m5');
       else if (mSage) switchArchDiagram('m4');
       else if (mFine) switchArchDiagram('m3');
@@ -5854,11 +5950,220 @@ def handler(event, context):
     }
 
     function toggleAllSuiteModules(selectState) {
-      ['mod-agent', 'mod-rag', 'mod-finetune', 'mod-sagemaker', 'mod-jupyter', 'mod-mlops'].forEach(id => {
+      ['mod-agent', 'mod-rag', 'mod-finetune', 'mod-sagemaker', 'mod-jupyter', 'mod-mlops', 'mod-fde'].forEach(id => {
         const cb = document.getElementById(id);
         if (cb) cb.checked = selectState;
       });
-      showToast(selectState ? 'All Modules Selected' : 'All Modules Deselected', `${selectState ? '6/6' : '0/6'} modules checked for CloudFormation deployment.`, 'info');
+      showToast(selectState ? 'All Modules Selected' : 'All Modules Deselected', `${selectState ? '7/7' : '0/7'} modules checked for CloudFormation deployment.`, 'info');
+    }
+
+    /* ==================== PROTECTED AWS FDE SECTION AUTH & LOADER ==================== */
+    const FDE_TOKEN_STORAGE_KEY = 'acctcorp_aws_fde_token';
+
+    function openAwsFdeSection() {
+      const btn = document.getElementById('tab-btn-fde');
+      switchTab(btn || 'fde', 'fde');
+    }
+
+    function setFdeUiState(mode) {
+      const disabledEl = document.getElementById('fde-disabled-notice');
+      const lockEl = document.getElementById('fde-lock-screen');
+      const contentEl = document.getElementById('fde-content-container');
+      const badgeEl = document.getElementById('fde-lock-badge');
+      const lockBtn = document.getElementById('btn-fde-lock');
+
+      if (disabledEl) disabledEl.style.display = (mode === 'disabled') ? 'flex' : 'none';
+      if (lockEl) lockEl.style.display = (mode === 'locked') ? 'flex' : 'none';
+      if (contentEl) contentEl.style.display = (mode === 'unlocked') ? 'flex' : 'none';
+      if (lockBtn) lockBtn.style.display = (mode === 'unlocked') ? 'inline-flex' : 'none';
+
+      if (badgeEl) {
+        if (mode === 'unlocked') {
+          badgeEl.innerText = '🔓 UNLOCKED';
+          badgeEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+          badgeEl.style.color = '#34d399';
+        } else {
+          badgeEl.innerText = '🔒 LOCKED';
+          badgeEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          badgeEl.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+          badgeEl.style.color = '#f87171';
+        }
+      }
+    }
+
+    async function loadProtectedAwsFdePage(token) {
+      const iframe = document.getElementById('aws-fde-iframe');
+      if (!iframe || !token) return false;
+      try {
+        const res = await fetch('/api/fde/page', {
+          method: 'GET',
+          headers: { 'X-FDE-Token': token }
+        });
+        if (!res.ok) {
+          sessionStorage.removeItem(FDE_TOKEN_STORAGE_KEY);
+          setFdeUiState('locked');
+          return false;
+        }
+        const html = await res.text();
+        iframe.srcdoc = html;
+        setFdeUiState('unlocked');
+        return true;
+      } catch (err) {
+        setFdeUiState('locked');
+        return false;
+      }
+    }
+
+    async function checkAndRenderAwsFdeState() {
+      if (window.AWS_FDE_MODULE_ENABLED === false) {
+        setFdeUiState('disabled');
+        return;
+      }
+      const token = sessionStorage.getItem(FDE_TOKEN_STORAGE_KEY) || '';
+      if (!token) {
+        setFdeUiState('locked');
+        return;
+      }
+      const iframe = document.getElementById('aws-fde-iframe');
+      if (iframe && iframe.srcdoc && iframe.srcdoc.length > 500) {
+        // Re-verify token against server so password changes invalidate old sessions immediately
+        try {
+          const stRes = await fetch('/api/fde/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-FDE-Token': token },
+            body: JSON.stringify({ token })
+          });
+          const stData = await stRes.json();
+          if (stData.unlocked) {
+            setFdeUiState('unlocked');
+            return;
+          }
+        } catch (e) {}
+        iframe.srcdoc = '';
+        sessionStorage.removeItem(FDE_TOKEN_STORAGE_KEY);
+        setFdeUiState('locked');
+        return;
+      }
+      await loadProtectedAwsFdePage(token);
+    }
+
+    async function unlockAwsFdeSection() {
+      const input = document.getElementById('fde-unlock-input');
+      const errBox = document.getElementById('fde-unlock-error');
+      const btn = document.getElementById('btn-fde-unlock');
+      const password = input ? input.value : '';
+
+      if (errBox) { errBox.style.display = 'none'; errBox.innerText = ''; }
+      if (!password) {
+        if (errBox) { errBox.innerText = 'Please enter the access password.'; errBox.style.display = 'block'; }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ Verifying...'; }
+      try {
+        const res = await fetch('/api/fde/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+        if (data.status === 'success' && data.token) {
+          sessionStorage.setItem(FDE_TOKEN_STORAGE_KEY, data.token);
+          if (input) input.value = '';
+          await loadProtectedAwsFdePage(data.token);
+          addLog('AWS FDE UNLOCK', 'tag-gateway', 'Protected AWS FDE Hub unlocked via verified HMAC token.');
+          showToast('AWS FDE Unlocked', 'Protected AWS FDE Hub loaded successfully.', 'success');
+        } else {
+          if (errBox) {
+            errBox.innerText = data.message || 'Incorrect password. Access denied.';
+            errBox.style.display = 'block';
+          }
+        }
+      } catch (err) {
+        if (errBox) {
+          errBox.innerText = 'Network error while verifying password.';
+          errBox.style.display = 'block';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = '🔓 Unlock AWS FDE Page'; }
+      }
+    }
+
+    function lockAwsFdeSection() {
+      sessionStorage.removeItem(FDE_TOKEN_STORAGE_KEY);
+      const iframe = document.getElementById('aws-fde-iframe');
+      if (iframe) iframe.srcdoc = '';
+      setFdeUiState('locked');
+      showToast('AWS FDE Locked', 'Section locked. Password required to re-open.', 'info');
+    }
+
+    function openFdePasswordModal() {
+      const modal = document.getElementById('fde-password-modal');
+      const msgEl = document.getElementById('fde-pw-change-msg');
+      if (msgEl) { msgEl.style.display = 'none'; msgEl.innerText = ''; }
+      ['fde-cur-pw', 'fde-new-pw', 'fde-confirm-pw'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeFdePasswordModal() {
+      const modal = document.getElementById('fde-password-modal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    async function submitFdePasswordChange() {
+      const curPw = document.getElementById('fde-cur-pw')?.value || '';
+      const newPw = document.getElementById('fde-new-pw')?.value || '';
+      const confPw = document.getElementById('fde-confirm-pw')?.value || '';
+      const msgEl = document.getElementById('fde-pw-change-msg');
+
+      const showMsg = (text, ok) => {
+        if (!msgEl) return;
+        msgEl.innerText = text;
+        msgEl.style.display = 'block';
+        msgEl.style.color = ok ? '#34d399' : '#f87171';
+        msgEl.style.background = ok ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+        msgEl.style.border = ok ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(239, 68, 68, 0.4)';
+      };
+
+      if (!curPw || !newPw) {
+        showMsg('Please fill current password and new password.', false);
+        return;
+      }
+      if (newPw.length < 4) {
+        showMsg('New password must be at least 4 characters.', false);
+        return;
+      }
+      if (newPw !== confPw) {
+        showMsg('New password and confirmation do not match.', false);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/fde/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ current_password: curPw, new_password: newPw })
+        });
+        const data = await res.json();
+        if (data.status === 'success' && data.token) {
+          sessionStorage.setItem(FDE_TOKEN_STORAGE_KEY, data.token);
+          showMsg(data.message || 'Password updated!', true);
+          addLog('AWS FDE AUTH', 'tag-system', `AWS FDE access password rotated (${data.persisted_to || 'auth_store'}). Old tokens invalidated.`);
+          showToast('Password Changed', 'AWS FDE password updated. Share the new password only with authorized viewers.', 'success');
+          if (document.getElementById('pane-fde')?.classList.contains('active')) {
+            await loadProtectedAwsFdePage(data.token);
+          }
+          setTimeout(() => closeFdePasswordModal(), 900);
+        } else {
+          showMsg(data.message || 'Failed to update password.', false);
+        }
+      } catch (err) {
+        showMsg('Network error updating password.', false);
+      }
     }
 
     function toggleLogStream(type, forceState) {
@@ -6263,12 +6568,12 @@ def handler(event, context):
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; background: #080d1a; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
         <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">⚡ Bulk Selection:</span>
         <div style="display: flex; gap: 8px;">
-          <button type="button" class="btn-action" style="padding: 4px 10px; font-size: 10.5px; background: #0284c7; color: #fff; font-weight: 700; border-radius: 4px;" onclick="toggleAllSuiteModules(true)">✓ Select All (6 Modules)</button>
+          <button type="button" class="btn-action" style="padding: 4px 10px; font-size: 10.5px; background: #0284c7; color: #fff; font-weight: 700; border-radius: 4px;" onclick="toggleAllSuiteModules(true)">✓ Select All (7 Modules)</button>
           <button type="button" class="btn-action" style="padding: 4px 10px; font-size: 10.5px; background: #334155; color: #94a3b8; font-weight: 600; border-radius: 4px;" onclick="toggleAllSuiteModules(false)">✕ Deselect All</button>
         </div>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; max-height: 55vh; overflow-y: auto;">
         <label style="display: flex; align-items: flex-start; gap: 10px; background: #0b1120; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;">
           <input type="checkbox" id="mod-agent" checked style="margin-top: 2px;">
           <div>
@@ -6316,11 +6621,52 @@ def handler(event, context):
             <div style="font-size: 10px; color: #64748b;">Provisions EventBridge Drift Cron, SageMaker Model Registry Package Group &amp; Continuous Automated Retraining DAG</div>
           </div>
         </label>
+
+        <label style="display: flex; align-items: flex-start; gap: 10px; background: #0b1120; padding: 12px; border-radius: 8px; border: 1px solid rgba(249, 115, 22, 0.45); cursor: pointer;">
+          <input type="checkbox" id="mod-fde" checked style="margin-top: 2px;">
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div style="font-size: 12px; font-weight: 700; color: #fb923c;">🔒 Module 7: AWS FDE Learning Hub (SimuLearn DIYs &amp; Micro-Credentials)</div>
+              <button type="button" class="btn-action" style="padding: 2px 8px; font-size: 9.5px; background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.4); color: #fb923c;" onclick="event.preventDefault(); event.stopPropagation(); closeSuiteModal(); openAwsFdeSection();">Open 🔒</button>
+            </div>
+            <div style="font-size: 10px; color: #64748b;">Dedicated password-protected AWS FDE web section (SimuLearn DIYs 1-7, Micro-Credentials &amp; Architecture Labs) with dynamic password control</div>
+          </div>
+        </label>
       </div>
 
       <div style="display: flex; gap: 10px; justify-content: flex-end;">
         <button class="btn-action" style="background: #21262d;" onclick="closeSuiteModal()">Cancel</button>
         <button class="btn-action btn-deploy" onclick="deploySelectedSuite()">⚡ Deploy Selected Suite Modules</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AWS FDE PASSWORD CHANGE MODAL -->
+  <div class="modal-overlay" id="fde-password-modal">
+    <div class="modal-card" style="width: 440px;">
+      <div class="modal-title">
+        <span style="color: #fb923c;">🔑 Change AWS FDE Access Password</span>
+        <button style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" onclick="closeFdePasswordModal()">✕</button>
+      </div>
+      <p style="font-size: 11px; color: #94a3b8; line-height: 1.5;">
+        Naya password set karne ke baad purane password wale sabhi active sessions turant invalidate ho jayenge.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="fde-cur-pw">Current Password</label>
+        <input type="password" class="form-input" id="fde-cur-pw" placeholder="Enter current password...">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fde-new-pw">New Password (min 4 chars)</label>
+        <input type="password" class="form-input" id="fde-new-pw" placeholder="Enter new password...">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fde-confirm-pw">Confirm New Password</label>
+        <input type="password" class="form-input" id="fde-confirm-pw" placeholder="Re-enter new password..." onkeydown="if(event.key==='Enter') submitFdePasswordChange()">
+      </div>
+      <div id="fde-pw-change-msg" style="display: none; font-size: 11px; border-radius: 8px; padding: 8px 10px;"></div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="btn-action" style="background: #21262d;" onclick="closeFdePasswordModal()">Cancel</button>
+        <button class="btn-action btn-deploy" style="background: linear-gradient(135deg, #ea580c, #c2410c);" onclick="submitFdePasswordChange()">Save New Password</button>
       </div>
     </div>
   </div>

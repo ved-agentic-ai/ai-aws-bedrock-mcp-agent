@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{server.py,index.html,bedrock-mcp-stack.yaml}"
+      "includeFiles": "{server.py,index.html,bedrock-mcp-stack.yaml,api/_protected/**}"
     }
   },
   "rewrites": [
