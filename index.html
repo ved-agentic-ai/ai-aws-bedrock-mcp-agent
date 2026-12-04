@@ -3550,14 +3550,13 @@ def handler(event, context):
     }
   }
 }
-        </div>
+</code></pre></div>
       </div>
-    </div>
 
       <!-- TAB 6: PASSWORD-PROTECTED AWS FDE HUB SECTION (MODULE 7) -->
       <div class="tab-pane" id="pane-fde" style="padding: 0; overflow: hidden;">
         <!-- Control Strip -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #090e1a; border-bottom: 1px solid var(--border-color); gap: 8px; flex-wrap: wrap;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #090e1a; border-bottom: 1px solid var(--border-color); gap: 8px; flex-wrap: wrap; flex-shrink: 0;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 12px; font-weight: 800; color: #fb923c; font-family: var(--font-heading);">🎓 AWS FDE Hub (Module 7)</span>
             <span id="fde-lock-badge" style="font-size: 9.5px; font-weight: 700; font-family: var(--font-mono); padding: 2px 8px; border-radius: 10px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171;">🔒 LOCKED</span>
@@ -3607,10 +3606,12 @@ def handler(event, context):
         </div>
 
         <!-- Unlocked Iframe View -->
-        <div id="fde-content-container" style="display: none; flex: 1; height: calc(100% - 44px); min-height: 0; background: #090d16;">
+        <div id="fde-content-container" style="display: none; flex: 1; width: 100%; min-height: 0; background: #090d16;">
           <iframe id="aws-fde-iframe" title="AWS FDE Learning Hub" style="width: 100%; height: 100%; border: none; background: #090d16;"></iframe>
         </div>
       </div>
+
+    </div>
 
   </div>
 
