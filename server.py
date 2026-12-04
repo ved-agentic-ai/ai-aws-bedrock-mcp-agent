@@ -12,6 +12,11 @@ from botocore.exceptions import ClientError
 PORT = 3000
 STACK_NAME = "BedrockMcpAgentStack"
 
+def get_local_s3_vectors_dir():
+    """Return writable local cache directory for S3 vectors (/tmp on Vercel)."""
+    base_dir = "/tmp" if os.environ.get("VERCEL") else os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_dir, "s3_vectors")
+
 class ThreadedWSGIServer(ThreadingMixIn, WSGIServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -283,7 +288,7 @@ def get_all_s3_documents_text(payload):
             print(f"[S3_FETCH_WARN] {str(s3_err)}", flush=True)
 
     # 2. Local fallback S3 vector cache
-    local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    local_dir = get_local_s3_vectors_dir()
     if os.path.exists(local_dir):
         for f in os.listdir(local_dir):
             if f.endswith('.json'):
@@ -870,7 +875,7 @@ def handle_deploy(payload):
 
         # Seed local vector policy cache immediately
         try:
-            local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+            local_dir = get_local_s3_vectors_dir()
             os.makedirs(local_dir, exist_ok=True)
             for p in DEFAULT_SEED_POLICIES:
                 fname = p['filename']
@@ -974,7 +979,7 @@ DEFAULT_SEED_POLICIES = [
 
 def seed_default_policy_documents(bucket_name, access_key=None, secret_key=None, region='us-east-1'):
     try:
-        local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+        local_dir = get_local_s3_vectors_dir()
         os.makedirs(local_dir, exist_ok=True)
         for p in DEFAULT_SEED_POLICIES:
             fname = p['filename']
@@ -1144,7 +1149,7 @@ def execute_self_healing_teardown(cfn_client, s3_client, payload):
     purged_count = purge_all_stack_s3_buckets(s3_client, cfn_client, payload)
 
     # Purge local s3_vectors cache on teardown so RAG documents list clears completely
-    local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    local_dir = get_local_s3_vectors_dir()
     if os.path.exists(local_dir):
         for f in os.listdir(local_dir):
             if f.endswith('.json'):
@@ -1212,7 +1217,7 @@ def handle_teardown(payload):
     region = payload.get('region', 'us-east-1')
 
     # Purge local s3_vectors cache on teardown
-    local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    local_dir = get_local_s3_vectors_dir()
     if os.path.exists(local_dir):
         for f in os.listdir(local_dir):
             if f.endswith('.json'):
@@ -1498,7 +1503,7 @@ def handle_s3_upload(payload):
     }
 
     # Always cache to local s3_vectors directory for 100% guaranteed RAG context ingestion
-    local_vec_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    local_vec_dir = get_local_s3_vectors_dir()
     os.makedirs(local_vec_dir, exist_ok=True)
     with open(os.path.join(local_vec_dir, f"{filename}.json"), 'w', encoding='utf-8') as f:
         json.dump(vector_metadata, f, indent=2)
@@ -1596,7 +1601,7 @@ def handle_s3_documents_list(payload):
         except ClientError as e:
             err_code = e.response.get('Error', {}).get('Code', '')
             if err_code in ['NoSuchBucket', 'AccessDenied', '404', 'ResourceNotFoundException']:
-                local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+                local_dir = get_local_s3_vectors_dir()
                 if os.path.exists(local_dir):
                     for f in os.listdir(local_dir):
                         if f.endswith('.json'):
@@ -1607,7 +1612,7 @@ def handle_s3_documents_list(payload):
             pass
 
     # 2. Local Fallback only if credentials not passed
-    local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's3_vectors')
+    local_dir = get_local_s3_vectors_dir()
     if os.path.exists(local_dir):
         for f in os.listdir(local_dir):
             if f.endswith('.json'):
